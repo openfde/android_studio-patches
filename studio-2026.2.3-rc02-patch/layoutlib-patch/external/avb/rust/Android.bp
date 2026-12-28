@@ -1,0 +1,335 @@
+// Copyright 2023, The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Rust bindgen wrappers to allow calling into libavb from Rust.
+//
+// The auto-generated wrappers are Rust unsafe and somewhat difficult to work
+// with so are not exposed outside of this directory; instead we will provide
+// a safe higher-level Rust API.
+rust_defaults {
+    name: "libavb_bindgen.common.defaults",
+    wrapper_src: "bindgen/avb.h",
+    crate_name: "avb_bindgen",
+    edition: "2021",
+    visibility: [
+        ":__subpackages__",
+        // TODO(b/290110273): add the Rust public API layer here and adjust
+        // Virtualization packages to depend on it instead of the raw bindgen.
+        "//packages/modules/Virtualization:__subpackages__",
+    ],
+    source_stem: "bindings",
+    bindgen_flags: [
+        "--constified-enum-module=AvbDescriptorTag",
+        "--bitfield-enum=Avb.*Flags",
+        "--default-enum-style rust",
+        "--with-derive-default",
+        "--with-derive-custom=Avb.*Descriptor=FromBytes,Immutable,KnownLayout",
+        "--with-derive-custom=AvbCertPermanentAttributes=FromBytes,Immutable,IntoBytes,KnownLayout",
+        "--with-derive-custom=AvbCertCertificate.*=FromBytes,Immutable,IntoBytes,KnownLayout",
+        "--with-derive-custom=AvbCertUnlock.*=FromBytes,Immutable,IntoBytes,KnownLayout",
+        "--allowlist-type=AvbDescriptorTag",
+        "--allowlist-type=Avb.*Flags",
+        "--allowlist-function=.*",
+        "--allowlist-var=AVB.*",
+        "--use-core",
+        "--raw-line=#![no_std]",
+        "--raw-line=use zerocopy::{Immutable, IntoBytes, FromBytes, KnownLayout};",
+        "--ctypes-prefix=core::ffi",
+    ],
+    cflags: ["-DBORINGSSL_NO_CXX"],
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// Full bindgen defaults for std targets.
+rust_defaults {
+    name: "libavb_bindgen.std.defaults",
+    defaults: ["libavb_bindgen.common.defaults"],
+    host_supported: true,
+    whole_static_libs: ["libavb_cert"],
+    shared_libs: ["libcrypto"],
+    rustlibs: ["libzerocopy"],
+    apex_available: ["com.android.virt"],
+    target: {
+        windows: {
+            enabled: false,
+        },
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+// Full bindgen default for nostd targets.
+rust_defaults {
+    name: "libavb_bindgen.nostd.defaults",
+    defaults: ["libavb_bindgen.common.defaults"],
+    whole_static_libs: [
+        "libavb_cert_baremetal",
+        "libcrypto_baremetal",
+    ],
+    rustlibs: ["libzerocopy_nostd_noalloc"],
+    dylib: {
+        enabled: false,
+    },
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// Internal source-only bindgen with std.
+//
+// This target should only be used as `srcs`, not `rustlibs` or `rlibs`. This
+// is because the `rust_bindgen` rule intentionally only generates rlibs
+// (b/166332519), and also forces its dependencies to use rlibs. However, this
+// can create mismatched library types if the depenency is also used elsewhere
+// in a build rule as a dylib. In particular for us, libzerocopy and its own
+// dependency libbyteorder trigger this problem like so:
+//
+//              build target (prefer dylib)
+//                  /                 \
+//          libavb_rs (dylib)          \
+//               /                      \
+//       libavb_bindgen (rlib)    ... arbitrary dependency chain (dylib) ...
+//            /                             \
+//     libzerocopy (rlib)                    \
+//         /                                  \
+//   libbyteorder (rlib)               libbyteorder (dylib)
+//
+// By using it as a `srcs` instead, we can wrap it in a `rust_library` which
+// allows selecting either library type and fixes the conflict:
+//
+//              build target (prefer dylib)
+//                  /                 \
+//          libavb_rs (dylib)          \
+//               /                      \
+//       libavb_bindgen (dylib)    ... arbitrary dependency chain (dylib) ...
+//            /                         /
+//     libzerocopy (dylib)             /
+//                 \                  /
+//                  libbyteorder (dylib)
+//
+rust_bindgen {
+    name: "libavb_bindgen_for_srcs_only",
+    defaults: ["libavb_bindgen.std.defaults"],
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// Bindgen with std.
+//
+// See above for why we need a `rust_library` wrapper here.
+rust_library {
+    name: "libavb_bindgen",
+    defaults: ["libavb_bindgen.std.defaults"],
+    srcs: [":libavb_bindgen_for_srcs_only"],
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// Bindgen nostd.
+//
+// Nostd targets always use rlibs, so we don't need a `rust_library` wrapper in
+// this case; the rlib-only bindgen target is sufficient.
+// Bindgen auto-generated tests.
+// Rust library wrapping libavb C implementation.
+
+// Common defaults for all variations.
+rust_defaults {
+    name: "libavb_rs_common.defaults",
+    crate_name: "avb",
+    srcs: ["src/lib.rs"],
+    clippy_lints: "android",
+    lints: "android",
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// No std, no features.
+rust_defaults {
+    name: "libavb_rs_nostd.defaults",
+    defaults: ["libavb_rs_common.defaults"],
+    // Only rlib can build without the required nostd hooks (eh_personality,
+    // panic_handler, etc) to defer them for the final binary to implement.
+    prefer_rlib: true,
+    no_stdlibs: true,
+    rustlibs: [
+        "libavb_bindgen_nostd",
+        "libzerocopy_nostd_noalloc",
+    ],
+    whole_static_libs: [
+        "libavb_cert_baremetal",
+    ],
+    stdlibs: [
+        "libcore.rust_sysroot",
+    ],
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// Std, no features.
+rust_defaults {
+    name: "libavb_rs.defaults",
+    defaults: ["libavb_rs_common.defaults"],
+    host_supported: true,
+    rustlibs: [
+        "libavb_bindgen",
+        "libzerocopy",
+    ],
+    whole_static_libs: [
+        "libavb_cert",
+    ],
+    target: {
+        windows: {
+            enabled: false,
+        },
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+// Adds UUID feature for nostd.
+rust_defaults {
+    name: "libavb_rs_nostd.uuid.defaults",
+    features: [
+        "uuid",
+    ],
+    rustlibs: [
+        "libuuid_nostd",
+    ],
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// Adds UUID feature for std.
+rust_defaults {
+    name: "libavb_rs.uuid.defaults",
+    features: [
+        "uuid",
+    ],
+    rustlibs: [
+        "libuuid",
+    ],
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// lib: no std, no features.
+// lib: no std, UUID feature.
+// lib: std, no features.
+rust_library {
+    name: "libavb_rs",
+    defaults: ["libavb_rs.defaults"],
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// lib: std, UUID feature.
+rust_library {
+    name: "libavb_rs_uuid",
+    defaults: [
+        "libavb_rs.defaults",
+        "libavb_rs.uuid.defaults",
+    ],
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// TestOps lib: std
+// "libavb_rs.defaults" plus additional unit test defaults.
+rust_defaults {
+    name: "libavb_rs_unittest.defaults",
+    defaults: ["libavb_rs.defaults"],
+    data: [":libavb_rs_example_descriptors"],
+    test_suites: ["general-tests"],
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// Unit tests: std, no features.
+// Unit tests: std, UUID feature.
+// Example descriptors in binary format.
+filegroup {
+    name: "libavb_rs_example_descriptors",
+    srcs: [
+        "testdata/chain_partition_descriptor.bin",
+        "testdata/hash_descriptor.bin",
+        "testdata/hashtree_descriptor.bin",
+        "testdata/kernel_commandline_descriptor.bin",
+        "testdata/property_descriptor.bin",
+    ],
+}
+
+// Integration test defaults.
+// Integration test: no features.
+// Integration test: UUID feature.
+// Test images for verification.
+
+// Unsigned 16KiB test image.
+// Unsigned vbmeta blob containing the test image descriptor for partition name "test_part".
+// Unsigned vbmeta blob containing the test image descriptor for partition name "test_part_2".
+// Unsigned vbmeta blob containing a persistent digest descriptor for partition name
+// "test_part_persistent_digest".
+//
+// Currently this is the only in-tree usage of persistent digests, but if anyone else needs it
+// later on it may be worth folding support for this into the `avb_gen_vbmeta_image` rule.
+// Unsigned vbmeta blob containing a hastree descriptor for partition name
+// "test_part_hashtree".
+// Standalone vbmeta image signing the test image descriptor.
+// Standalone vbmeta image signing the test image descriptor with
+// `avb_cert_testkey_psk` and `avb_cert_test_metadata`.
+// Standalone vbmeta image signing the test image descriptors for "test_part" and "test_part_2".
+// Standalone vbmeta image signing the test image persistent digest descriptor.
+// Standalone vbmeta image with property descriptor "test_prop_key" = "test_prop_value".
+// Standalone vbmeta image with the test image hashtree descriptor.
+// Standalone vbmeta image with kernel commandline "test_cmdline_key=test_cmdline_value".
+// Standalone vbmeta image with chain descriptor to "test_part_2" with rollback
+// index 4, signed by avb_testkey_rsa8192.
+// Combined test image + signed vbmeta footer for "test_part".
+// Combined test image + signed vbmeta footer for "boot".
+// Combined test image + signed vbmeta footer for "test_part_2" signed by
+// avb_testkey_rsa8192 with rollback index = 7.

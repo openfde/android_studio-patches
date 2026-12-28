@@ -1,0 +1,925 @@
+// Copyright (C) 2009 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package {
+    default_applicable_licenses: ["external_protobuf_license"],
+    default_visibility: [":__subpackages__"],
+}
+
+python_library {
+    name: "libprotobuf-python",
+    visibility: ["//visibility:public"],
+    host_supported: true,
+    srcs: [
+        ":libprotobuf-internal-protos",
+        ":libprotobuf-internal-python-edition-defaults-srcs",
+        ":libprotobuf-internal-python-srcs",
+    ],
+    libs: ["py-six"],
+    proto: {
+        local_include_dirs: ["src"],
+        canonical_path_from_root: false,
+    },
+}
+
+// Protobuf itself is BSD. Android build scripts are Apache 2.0.
+// Code in third_party/utf8_range and conformance/third_party/jsoncpp
+// is MIT licensed, which is covered by their separate Android.bp files.
+license {
+    name: "external_protobuf_license",
+    license_kinds: [
+        "SPDX-license-identifier-Apache-2.0",
+        "SPDX-license-identifier-BSD",
+    ],
+    license_text: [
+        "LICENSE",
+    ],
+}
+
+// Applies only to java/core/src/stubs/sun/misc/Unsafe.java, which is copied
+// from GNU Classpath to work around a compilation issue.
+license {
+    name: "external_protobuf_libcore_private_stubs_license",
+    license_kinds: [
+        "SPDX-license-identifier-GPL-2.0-with-classpath-exception",
+    ],
+}
+
+cc_defaults {
+    name: "protobuf-cflags-defaults",
+    cflags: [
+        "-Werror",
+        "-Wno-error=user-defined-warnings",
+        "-Wno-missing-field-initializers",
+        "-Wno-unused-function",
+        "-Wno-unused-parameter",
+    ],
+    target: {
+        windows: {
+            cflags: ["-Wno-macro-redefined"],
+            host_ldlibs: [
+                "-lbcrypt",
+                "-ldbghelp",
+            ],
+        },
+        darwin: {
+            host_ldlibs: [
+                "-framework CoreFoundation",
+            ],
+        },
+    },
+}
+
+cc_defaults {
+    name: "protobuf-lite-availability-defaults",
+
+    min_sdk_version: "29",
+
+    double_loadable: true,
+    host_supported: true,
+    product_available: true,
+    ramdisk_available: true,
+    recovery_available: true,
+    vendor_available: true,
+    vendor_ramdisk_available: true,
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+
+    apex_available: [
+        "//apex_available:anyapex",
+        "//apex_available:platform",
+    ],
+}
+
+cc_defaults {
+    name: "protobuf-full-availability-defaults",
+    defaults: ["protobuf-lite-availability-defaults"],
+
+    double_loadable: false,
+    ramdisk_available: false,
+    vendor_ramdisk_available: false,
+    target: {
+        android: {
+            static: {
+                enabled: false,
+            },
+        },
+    },
+}
+
+cc_library_static {
+    name: "libprotobuf-lite-bundled-absl-subset",
+    defaults: ["protobuf-lite-availability-defaults"],
+    whole_static_libs: [
+        "absl_base_dynamic_annotations",
+        "absl_container_btree",
+        "absl_container_flat_hash_map",
+        "absl_container_flat_hash_set",
+        "absl_log_absl_check",
+        "absl_log_absl_log",
+        "absl_status",
+        "absl_strings",
+        "absl_strings_cord",
+        "absl_strings_str_format",
+        "absl_synchronization",
+        "absl_types_optional",
+        "absl_types_span",
+    ],
+}
+
+cc_library_static {
+    name: "libprotobuf-lite-bundled-absl-subset-notls",
+    defaults: ["absl_notls_defaults"],
+    whole_static_libs: [
+        "absl_base_dynamic_annotations_notls",
+        "absl_container_btree_notls",
+        "absl_container_flat_hash_map_notls",
+        "absl_container_flat_hash_set_notls",
+        "absl_log_absl_check_notls",
+        "absl_log_absl_log_notls",
+        "absl_status_notls",
+        "absl_strings_cord_notls",
+        "absl_strings_notls",
+        "absl_strings_str_format_notls",
+        "absl_synchronization_notls",
+        "absl_types_optional_notls",
+        "absl_types_span_notls",
+    ],
+}
+
+cc_library_static {
+    name: "libprotobuf-full-bundled-absl-subset",
+    // We use the lite availability defaults here because the full ones
+    // disable the static library for device.
+    defaults: ["protobuf-lite-availability-defaults"],
+    whole_static_libs: [
+        "absl_base_dynamic_annotations",
+        "absl_cleanup",
+        "absl_container_btree",
+        "absl_container_flat_hash_map",
+        "absl_container_flat_hash_set",
+        "absl_functional_function_ref",
+        "absl_log_absl_check",
+        "absl_log_absl_log",
+        "absl_log_die_if_null",
+        "absl_status",
+        "absl_status_statusor",
+        "absl_strings",
+        "absl_strings_cord",
+        "absl_strings_str_format",
+        "absl_synchronization",
+        "absl_time",
+        "absl_types_optional",
+        "absl_types_span",
+        "absl_types_variant",
+    ],
+}
+
+// Defaults for the lite library that do not depend on whether
+// thread-local storage is enabled.
+cc_defaults {
+    name: "libprotobuf-cpp-lite-tlsagnostic-defaults",
+    defaults: ["protobuf-cflags-defaults"],
+    srcs: [
+        "src/google/protobuf/any_lite.cc",
+        "src/google/protobuf/arena.cc",
+        "src/google/protobuf/arena_align.cc",
+        "src/google/protobuf/arenastring.cc",
+        "src/google/protobuf/arenaz_sampler.cc",
+        "src/google/protobuf/extension_set.cc",
+        "src/google/protobuf/generated_enum_util.cc",
+        "src/google/protobuf/generated_message_tctable_lite.cc",
+        "src/google/protobuf/generated_message_util.cc",
+        "src/google/protobuf/implicit_weak_message.cc",
+        "src/google/protobuf/inlined_string_field.cc",
+        "src/google/protobuf/io/coded_stream.cc",
+        "src/google/protobuf/io/io_win32.cc",
+        "src/google/protobuf/io/zero_copy_sink.cc",
+        "src/google/protobuf/io/zero_copy_stream.cc",
+        "src/google/protobuf/io/zero_copy_stream_impl.cc",
+        "src/google/protobuf/io/zero_copy_stream_impl_lite.cc",
+        "src/google/protobuf/map.cc",
+        "src/google/protobuf/message_lite.cc",
+        "src/google/protobuf/micro_string.cc",
+        "src/google/protobuf/parse_context.cc",
+        "src/google/protobuf/port.cc",
+        "src/google/protobuf/raw_ptr.cc",
+        "src/google/protobuf/repeated_field.cc",
+        "src/google/protobuf/repeated_ptr_field.cc",
+        "src/google/protobuf/stubs/common.cc",
+        "src/google/protobuf/wire_format_lite.cc",
+        "third_party/utf8_range/naive.c",
+        "third_party/utf8_range/utf8_range.c",
+    ],
+    export_include_dirs: [
+        "src",
+        "third_party/utf8_range",
+    ],
+
+    target: {
+        android: {
+            shared_libs: ["liblog"],
+        },
+        host: {
+            rtti: true,
+        },
+    },
+
+    // This suffix must be updated when a new version is imported.
+    // It should match the "cpp" entry in version.json.
+    suffix: "-6.33.5",
+}
+
+// Defaults for the lite library when thread-local storage is enabled.
+cc_defaults {
+    name: "libprotobuf-cpp-lite-defaults",
+    defaults: [
+        "libprotobuf-cpp-lite-tlsagnostic-defaults",
+    ],
+    static_libs: [
+        "absl_base_dynamic_annotations",
+        "absl_container_btree",
+        "absl_container_flat_hash_map",
+        "absl_container_flat_hash_set",
+        "absl_functional_overload",
+        "absl_log_absl_check",
+        "absl_log_absl_log",
+        "absl_strings",
+        "absl_strings_cord",
+        "absl_strings_str_format",
+        "absl_synchronization",
+        "absl_types_optional",
+        "absl_types_span",
+    ],
+    export_static_lib_headers: [
+        "absl_container_btree",
+        "absl_container_flat_hash_map",
+        "absl_container_flat_hash_set",
+        "absl_log_absl_check",
+        "absl_log_absl_log",
+        "absl_strings",
+        "absl_strings_cord",
+        "absl_synchronization",
+        "absl_types_optional",
+    ],
+    whole_static_libs: [
+        "libprotobuf-lite-bundled-absl-subset",
+    ],
+}
+
+// C++ lite library for the NDK.
+// =======================================================
+cc_library_static {
+    name: "libprotobuf-cpp-lite-ndk",
+    visibility: ["//visibility:public"],
+    defaults: ["libprotobuf-cpp-lite-defaults"],
+
+
+    stl: "libc++_static",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.adservices",
+        "com.android.extservices",
+        "com.android.ondevicepersonalization",
+    ],
+    min_sdk_version: "30",
+}
+
+// C++ lite library for the platform and host.
+// =======================================================
+cc_library {
+    name: "libprotobuf-cpp-lite",
+    visibility: ["//visibility:public"],
+    defaults: [
+        "libprotobuf-cpp-lite-defaults",
+        "protobuf-lite-availability-defaults",
+    ],
+}
+
+// Special version of the lite library for use in dependencies of the Bionic
+// linker. The linker does not support TLS within itself and depends on
+// Protobuf via libdebuggerd storing crash tombstones as protos.
+cc_library_static {
+    name: "libprotobuf-cpp-lite-notls-for-linker",
+    visibility: [
+        "//system/core/debuggerd:__subpackages__",
+    ],
+    defaults: [
+        "absl_notls_defaults",
+        "libprotobuf-cpp-lite-tlsagnostic-defaults",
+    ],
+    static_libs: [
+        "absl_base_dynamic_annotations_notls",
+        "absl_container_btree_notls",
+        "absl_container_flat_hash_map_notls",
+        "absl_container_flat_hash_set_notls",
+        "absl_functional_overload_notls",
+        "absl_log_absl_check_notls",
+        "absl_log_absl_log_notls",
+        "absl_strings_cord_notls",
+        "absl_strings_notls",
+        "absl_strings_str_format_notls",
+        "absl_synchronization_notls",
+        "absl_types_optional_notls",
+        "absl_types_span_notls",
+    ],
+    export_static_lib_headers: [
+        "absl_container_btree_notls",
+        "absl_container_flat_hash_map_notls",
+        "absl_container_flat_hash_set_notls",
+        "absl_log_absl_check_notls",
+        "absl_log_absl_log_notls",
+        "absl_strings_cord_notls",
+        "absl_strings_notls",
+        "absl_synchronization_notls",
+        "absl_types_optional_notls",
+    ],
+    whole_static_libs: [
+        "libprotobuf-lite-bundled-absl-subset-notls",
+    ],
+}
+
+// C++ full library
+// =======================================================
+cc_defaults {
+    name: "libprotobuf-cpp-full-defaults",
+    defaults: ["libprotobuf-cpp-lite-defaults"],
+
+    srcs: [
+        "src/google/protobuf/any.cc",
+        "src/google/protobuf/any.pb.cc",
+        "src/google/protobuf/api.pb.cc",
+        "src/google/protobuf/compiler/importer.cc",
+        "src/google/protobuf/compiler/parser.cc",
+        "src/google/protobuf/cpp_features.pb.cc",
+        "src/google/protobuf/descriptor.cc",
+        "src/google/protobuf/descriptor.pb.cc",
+        "src/google/protobuf/descriptor_database.cc",
+        "src/google/protobuf/duration.pb.cc",
+        "src/google/protobuf/dynamic_message.cc",
+        "src/google/protobuf/empty.pb.cc",
+        "src/google/protobuf/extension_set_heavy.cc",
+        "src/google/protobuf/feature_resolver.cc",
+        "src/google/protobuf/field_mask.pb.cc",
+        "src/google/protobuf/generated_message_bases.cc",
+        "src/google/protobuf/generated_message_reflection.cc",
+        "src/google/protobuf/generated_message_tctable_full.cc",
+        "src/google/protobuf/generated_message_tctable_gen.cc",
+        "src/google/protobuf/internal_feature_helper.cc",
+        "src/google/protobuf/io/gzip_stream.cc",
+        "src/google/protobuf/io/printer.cc",
+        "src/google/protobuf/io/strtod.cc",
+        "src/google/protobuf/io/tokenizer.cc",
+        "src/google/protobuf/json/internal/lexer.cc",
+        "src/google/protobuf/json/internal/message_path.cc",
+        "src/google/protobuf/json/internal/parser.cc",
+        "src/google/protobuf/json/internal/unparser.cc",
+        "src/google/protobuf/json/internal/untyped_message.cc",
+        "src/google/protobuf/json/internal/writer.cc",
+        "src/google/protobuf/json/internal/zero_copy_buffered_stream.cc",
+        "src/google/protobuf/json/json.cc",
+        "src/google/protobuf/map_field.cc",
+        "src/google/protobuf/message.cc",
+        "src/google/protobuf/reflection_mode.cc",
+        "src/google/protobuf/reflection_ops.cc",
+        "src/google/protobuf/service.cc",
+        "src/google/protobuf/source_context.pb.cc",
+        "src/google/protobuf/struct.pb.cc",
+        "src/google/protobuf/text_format.cc",
+        "src/google/protobuf/timestamp.pb.cc",
+        "src/google/protobuf/type.pb.cc",
+        "src/google/protobuf/unknown_field_set.cc",
+        "src/google/protobuf/util/delimited_message_util.cc",
+        "src/google/protobuf/util/field_comparator.cc",
+        "src/google/protobuf/util/field_mask_util.cc",
+        "src/google/protobuf/util/message_differencer.cc",
+        "src/google/protobuf/util/time_util.cc",
+        "src/google/protobuf/util/type_resolver_util.cc",
+        "src/google/protobuf/wire_format.cc",
+        "src/google/protobuf/wrappers.pb.cc",
+    ],
+    static_libs: [
+        "absl_cleanup",
+        "absl_functional_function_ref",
+        "absl_log_die_if_null",
+        "absl_time",
+        "absl_types_variant",
+    ],
+    export_static_lib_headers: [
+        "absl_cleanup",
+        "absl_functional_function_ref",
+        "absl_types_variant",
+    ],
+    whole_static_libs: [
+        "libprotobuf-full-bundled-absl-subset",
+    ],
+    exclude_static_libs: [
+        "libprotobuf-lite-bundled-absl-subset",
+    ],
+
+    cflags: ["-DHAVE_ZLIB=1"],
+    shared_libs: ["libz"],
+}
+
+// C++ full library for the NDK.
+// =======================================================
+cc_library_static {
+    name: "libprotobuf-cpp-full-ndk",
+    visibility: ["//visibility:public"],
+    defaults: ["libprotobuf-cpp-full-defaults"],
+
+
+    stl: "libc++_static",
+}
+
+// C++ full library for the platform and host
+// =======================================================
+cc_library {
+    name: "libprotobuf-cpp-full",
+    visibility: ["//visibility:public"],
+    defaults: [
+        "libprotobuf-cpp-full-defaults",
+        "protobuf-full-availability-defaults",
+    ],
+}
+
+// Compiler library for the host
+// =======================================================
+cc_library {
+    name: "libprotoc",
+    visibility: ["//visibility:public"],
+    host_supported: true,
+    device_supported: false,
+    defaults: ["libprotobuf-cpp-full-defaults"],
+
+    srcs: [
+        "src/google/protobuf/compiler/code_generator.cc",
+        "src/google/protobuf/compiler/code_generator_lite.cc",
+        "src/google/protobuf/compiler/command_line_interface.cc",
+        "src/google/protobuf/compiler/cpp/enum.cc",
+        "src/google/protobuf/compiler/cpp/extension.cc",
+        "src/google/protobuf/compiler/cpp/field.cc",
+        "src/google/protobuf/compiler/cpp/field_chunk.cc",
+        "src/google/protobuf/compiler/cpp/field_generators/cord_field.cc",
+        "src/google/protobuf/compiler/cpp/field_generators/enum_field.cc",
+        "src/google/protobuf/compiler/cpp/field_generators/map_field.cc",
+        "src/google/protobuf/compiler/cpp/field_generators/message_field.cc",
+        "src/google/protobuf/compiler/cpp/field_generators/primitive_field.cc",
+        "src/google/protobuf/compiler/cpp/field_generators/string_field.cc",
+        "src/google/protobuf/compiler/cpp/field_generators/string_view_field.cc",
+        "src/google/protobuf/compiler/cpp/file.cc",
+        "src/google/protobuf/compiler/cpp/generator.cc",
+        "src/google/protobuf/compiler/cpp/helpers.cc",
+        "src/google/protobuf/compiler/cpp/ifndef_guard.cc",
+        "src/google/protobuf/compiler/cpp/message.cc",
+        "src/google/protobuf/compiler/cpp/message_layout_helper.cc",
+        "src/google/protobuf/compiler/cpp/namespace_printer.cc",
+        "src/google/protobuf/compiler/cpp/parse_function_generator.cc",
+        "src/google/protobuf/compiler/cpp/service.cc",
+        "src/google/protobuf/compiler/cpp/tracker.cc",
+        "src/google/protobuf/compiler/csharp/csharp_doc_comment.cc",
+        "src/google/protobuf/compiler/csharp/csharp_enum.cc",
+        "src/google/protobuf/compiler/csharp/csharp_enum_field.cc",
+        "src/google/protobuf/compiler/csharp/csharp_field_base.cc",
+        "src/google/protobuf/compiler/csharp/csharp_generator.cc",
+        "src/google/protobuf/compiler/csharp/csharp_helpers.cc",
+        "src/google/protobuf/compiler/csharp/csharp_map_field.cc",
+        "src/google/protobuf/compiler/csharp/csharp_message.cc",
+        "src/google/protobuf/compiler/csharp/csharp_message_field.cc",
+        "src/google/protobuf/compiler/csharp/csharp_primitive_field.cc",
+        "src/google/protobuf/compiler/csharp/csharp_reflection_class.cc",
+        "src/google/protobuf/compiler/csharp/csharp_repeated_enum_field.cc",
+        "src/google/protobuf/compiler/csharp/csharp_repeated_message_field.cc",
+        "src/google/protobuf/compiler/csharp/csharp_repeated_primitive_field.cc",
+        "src/google/protobuf/compiler/csharp/csharp_source_generator_base.cc",
+        "src/google/protobuf/compiler/csharp/csharp_wrapper_field.cc",
+        "src/google/protobuf/compiler/csharp/names.cc",
+        "src/google/protobuf/compiler/java/context.cc",
+        "src/google/protobuf/compiler/java/doc_comment.cc",
+        "src/google/protobuf/compiler/java/field_common.cc",
+        "src/google/protobuf/compiler/java/file.cc",
+        "src/google/protobuf/compiler/java/full/enum.cc",
+        "src/google/protobuf/compiler/java/full/enum_field.cc",
+        "src/google/protobuf/compiler/java/full/extension.cc",
+        "src/google/protobuf/compiler/java/full/generator_factory.cc",
+        "src/google/protobuf/compiler/java/full/make_field_gens.cc",
+        "src/google/protobuf/compiler/java/full/map_field.cc",
+        "src/google/protobuf/compiler/java/full/message.cc",
+        "src/google/protobuf/compiler/java/full/message_builder.cc",
+        "src/google/protobuf/compiler/java/full/message_field.cc",
+        "src/google/protobuf/compiler/java/full/primitive_field.cc",
+        "src/google/protobuf/compiler/java/full/service.cc",
+        "src/google/protobuf/compiler/java/full/string_field.cc",
+        "src/google/protobuf/compiler/java/generator.cc",
+        "src/google/protobuf/compiler/java/helpers.cc",
+        "src/google/protobuf/compiler/java/internal_helpers.cc",
+        "src/google/protobuf/compiler/java/java_features.pb.cc",
+        "src/google/protobuf/compiler/java/lite/enum.cc",
+        "src/google/protobuf/compiler/java/lite/enum_field.cc",
+        "src/google/protobuf/compiler/java/lite/extension.cc",
+        "src/google/protobuf/compiler/java/lite/generator_factory.cc",
+        "src/google/protobuf/compiler/java/lite/make_field_gens.cc",
+        "src/google/protobuf/compiler/java/lite/map_field.cc",
+        "src/google/protobuf/compiler/java/lite/message.cc",
+        "src/google/protobuf/compiler/java/lite/message_builder.cc",
+        "src/google/protobuf/compiler/java/lite/message_field.cc",
+        "src/google/protobuf/compiler/java/lite/primitive_field.cc",
+        "src/google/protobuf/compiler/java/lite/string_field.cc",
+        "src/google/protobuf/compiler/java/message_serialization.cc",
+        "src/google/protobuf/compiler/java/name_resolver.cc",
+        "src/google/protobuf/compiler/java/names.cc",
+        "src/google/protobuf/compiler/java/shared_code_generator.cc",
+        "src/google/protobuf/compiler/kotlin/field.cc",
+        "src/google/protobuf/compiler/kotlin/file.cc",
+        "src/google/protobuf/compiler/kotlin/generator.cc",
+        "src/google/protobuf/compiler/kotlin/message.cc",
+        "src/google/protobuf/compiler/objectivec/enum.cc",
+        "src/google/protobuf/compiler/objectivec/enum_field.cc",
+        "src/google/protobuf/compiler/objectivec/extension.cc",
+        "src/google/protobuf/compiler/objectivec/field.cc",
+        "src/google/protobuf/compiler/objectivec/file.cc",
+        "src/google/protobuf/compiler/objectivec/generator.cc",
+        "src/google/protobuf/compiler/objectivec/helpers.cc",
+        "src/google/protobuf/compiler/objectivec/import_writer.cc",
+        "src/google/protobuf/compiler/objectivec/line_consumer.cc",
+        "src/google/protobuf/compiler/objectivec/map_field.cc",
+        "src/google/protobuf/compiler/objectivec/message.cc",
+        "src/google/protobuf/compiler/objectivec/message_field.cc",
+        "src/google/protobuf/compiler/objectivec/names.cc",
+        "src/google/protobuf/compiler/objectivec/oneof.cc",
+        "src/google/protobuf/compiler/objectivec/primitive_field.cc",
+        "src/google/protobuf/compiler/objectivec/tf_decode_data.cc",
+        "src/google/protobuf/compiler/php/names.cc",
+        "src/google/protobuf/compiler/php/php_generator.cc",
+        "src/google/protobuf/compiler/plugin.cc",
+        "src/google/protobuf/compiler/plugin.pb.cc",
+        "src/google/protobuf/compiler/python/generator.cc",
+        "src/google/protobuf/compiler/python/helpers.cc",
+        "src/google/protobuf/compiler/python/pyi_generator.cc",
+        "src/google/protobuf/compiler/retention.cc",
+        "src/google/protobuf/compiler/ruby/ruby_generator.cc",
+        "src/google/protobuf/compiler/rust/accessors/accessor_case.cc",
+        "src/google/protobuf/compiler/rust/accessors/accessors.cc",
+        "src/google/protobuf/compiler/rust/accessors/default_value.cc",
+        "src/google/protobuf/compiler/rust/accessors/map.cc",
+        "src/google/protobuf/compiler/rust/accessors/repeated_field.cc",
+        "src/google/protobuf/compiler/rust/accessors/singular_cord.cc",
+        "src/google/protobuf/compiler/rust/accessors/singular_message.cc",
+        "src/google/protobuf/compiler/rust/accessors/singular_scalar.cc",
+        "src/google/protobuf/compiler/rust/accessors/singular_string.cc",
+        "src/google/protobuf/compiler/rust/accessors/unsupported_field.cc",
+        "src/google/protobuf/compiler/rust/accessors/with_presence.cc",
+        "src/google/protobuf/compiler/rust/context.cc",
+        "src/google/protobuf/compiler/rust/crate_mapping.cc",
+        "src/google/protobuf/compiler/rust/enum.cc",
+        "src/google/protobuf/compiler/rust/generator.cc",
+        "src/google/protobuf/compiler/rust/message.cc",
+        "src/google/protobuf/compiler/rust/naming.cc",
+        "src/google/protobuf/compiler/rust/oneof.cc",
+        "src/google/protobuf/compiler/rust/relative_path.cc",
+        "src/google/protobuf/compiler/rust/rust_field_type.cc",
+        "src/google/protobuf/compiler/rust/rust_keywords.cc",
+        "src/google/protobuf/compiler/rust/upb_helpers.cc",
+        "src/google/protobuf/compiler/subprocess.cc",
+        "src/google/protobuf/compiler/versions.cc",
+        "src/google/protobuf/compiler/zip_writer.cc",
+        "src/google/protobuf/testing/file.cc",
+        "upb/base/status.c",
+        "upb/hash/common.c",
+        "upb/mem/alloc.c",
+        "upb/mem/arena.c",
+        "upb/message/accessors.c",
+        "upb/message/array.c",
+        "upb/message/compat.c",
+        "upb/message/copy.c",
+        "upb/message/map.c",
+        "upb/message/map_sorter.c",
+        "upb/message/message.c",
+        "upb/message/internal/extension.c",
+        "upb/message/internal/iterator.c",
+        "upb/message/internal/message.c",
+        "upb/mini_descriptor/build_enum.c",
+        "upb/mini_descriptor/decode.c",
+        "upb/mini_descriptor/link.c",
+        "upb/mini_descriptor/internal/base92.c",
+        "upb/mini_descriptor/internal/encode.c",
+        "upb/mini_table/extension_registry.c",
+        "upb/mini_table/message.c",
+        "upb/mini_table/internal/message.c",
+        "upb/reflection/cmake/google/protobuf/descriptor.upb_minitable.c",
+        "upb/reflection/def_pool.c",
+        "upb/reflection/def_type.c",
+        "upb/reflection/enum_def.c",
+        "upb/reflection/desc_state.c",
+        "upb/reflection/enum_def.c",
+        "upb/reflection/enum_reserved_range.c",
+        "upb/reflection/enum_value_def.c",
+        "upb/reflection/extension_range.c",
+        "upb/reflection/field_def.c",
+        "upb/reflection/file_def.c",
+        "upb/reflection/internal/def_builder.c",
+        "upb/reflection/internal/strdup2.c",
+        "upb/reflection/message.c",
+        "upb/reflection/message_def.c",
+        "upb/reflection/message_reserved_range.c",
+        "upb/reflection/method_def.c",
+        "upb/reflection/oneof_def.c",
+        "upb/reflection/service_def.c",
+        "upb/util/def_to_proto.c",
+        "upb/wire/decode.c",
+        "upb/wire/encode.c",
+        "upb/wire/eps_copy_input_stream.c",
+        "upb/wire/reader.c",
+        "upb/wire/internal/decoder.c",
+        "upb_generator/c/names.cc",
+        "upb_generator/c/names_internal.cc",
+        "upb_generator/cmake/google/protobuf/compiler/plugin.upb_minitable.c",
+        "upb_generator/common/cpp_to_upb_def.cc",
+        "upb_generator/common/names.cc",
+        "upb_generator/minitable/names.cc",
+        "upb_generator/minitable/names_internal.cc",
+        "upb_generator/reflection/header.cc",
+        "upb_generator/reflection/names.cc",
+        "upb_generator/reflection/source.cc",
+        "upb_generator/common.cc",
+        "upb_generator/file_layout.cc",
+        "upb_generator/plugin.cc",
+    ],
+
+    export_include_dirs: [
+        "upb/reflection/cmake",
+    ],
+    local_include_dirs: [
+        "upb_generator/cmake",
+    ],
+    cflags: [
+        "-Wno-ignored-attributes",
+        "-Wno-unused-private-field",
+    ],
+
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+            // defined by the global cflags, but redefined by protobuf
+            cflags: ["-UWIN32_LEAN_AND_MEAN"],
+        },
+    },
+
+    rtti: true,
+}
+
+// Android Protocol buffer compiler, aprotoc (host executable)
+// used by the build systems as $(PROTOC) defined in
+// build/core/config.mk
+// =======================================================
+cc_binary_host {
+    name: "aprotoc",
+    visibility: ["//visibility:public"],
+    defaults: ["protobuf-cflags-defaults"],
+
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+            // defined by the global cflags, but redefined by protobuf
+            cflags: ["-UWIN32_LEAN_AND_MEAN"],
+        },
+    },
+
+    // Statically link libc++ because we copy aprotoc to unbundled projects where
+    // libc++.so may not be available.
+    stl: "libc++_static",
+
+    srcs: [
+        "src/google/protobuf/compiler/main.cc",
+    ],
+
+    static_libs: [
+        "absl_log_initialize",
+        "libprotoc",
+        "libz",
+    ],
+
+    cflags: [
+        "-DHAVE_ZLIB=1",
+    ],
+
+    rtti: true,
+}
+
+cc_binary_host {
+    name: "protobuf_internal_defaults_escape",
+    defaults: ["protobuf-cflags-defaults"],
+    srcs: ["editions/internal_defaults_escape.cc"],
+    static_libs: [
+        "absl_flags_flag",
+        "absl_flags_parse",
+        "libprotobuf-cpp-full",
+    ],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+// Java nano library
+// =======================================================
+// Java micro library
+// =======================================================
+// Java lite library
+// =======================================================
+// Java full library (for host-side users)
+// =======================================================
+// Java full library (compatibility for old host-side users)
+// =======================================================
+// Stubs library for using hidden APIs in core-oj and core-libart
+// =======================================================
+// Python library
+// =======================================================
+genrule {
+    name: "protobuf-edition-defaults-proto",
+    tools: ["aprotoc"],
+    srcs: [":libprotobuf-internal-descriptor-proto"],
+    cmd: "$(location aprotoc) -Iexternal/protobuf/src $(in) " +
+        "--edition_defaults_minimum PROTO2 " +
+        "--edition_defaults_maximum 2024 " +
+        "--edition_defaults_out $(out)",
+    out: ["protobuf-edition-defaults.binpb"],
+}
+
+genrule {
+    name: "libprotobuf-internal-python-edition-defaults-srcs",
+    tools: ["protobuf_internal_defaults_escape"],
+    srcs: [
+        ":protobuf-edition-defaults-proto",
+        "python/google/protobuf/internal/python_edition_defaults.py.template",
+    ],
+    cmd: "$(location protobuf_internal_defaults_escape) " +
+        "--encoding=octal --placeholder=DEFAULTS_VALUE " +
+        "--defaults_path=$(location :protobuf-edition-defaults-proto) " +
+        "--template_path=$(location python/google/protobuf/internal/python_edition_defaults.py.template) " +
+        "--output_path=$(out)",
+    out: ["google/protobuf/internal/python_edition_defaults.py"],
+}
+
+filegroup {
+    name: "libprotobuf-internal-python-srcs",
+    srcs: ["python/google/**/*.py"],
+    exclude_srcs: ["python/google/**/*_test.py"],
+    path: "python",
+}
+
+filegroup {
+    name: "libprotobuf-internal-protos",
+    visibility: ["//visibility:public"],
+    srcs: [
+        "src/google/protobuf/any.proto",
+        "src/google/protobuf/api.proto",
+        "src/google/protobuf/compiler/plugin.proto",
+        "src/google/protobuf/descriptor.proto",
+        "src/google/protobuf/duration.proto",
+        "src/google/protobuf/empty.proto",
+        "src/google/protobuf/field_mask.proto",
+        "src/google/protobuf/source_context.proto",
+        "src/google/protobuf/struct.proto",
+        "src/google/protobuf/timestamp.proto",
+        "src/google/protobuf/type.proto",
+        "src/google/protobuf/wrappers.proto",
+    ],
+    path: "src",
+}
+
+filegroup {
+    name: "libprotobuf-internal-java-protos",
+    srcs: [
+        "java/core/src/main/resources/google/protobuf/java_features.proto",
+        "java/core/src/main/resources/google/protobuf/java_mutable_features.proto",
+    ],
+    path: "java/core/src/main/resources",
+}
+
+filegroup {
+    name: "libprotobuf-internal-descriptor-proto",
+    visibility: ["//visibility:public"],
+    srcs: [
+        "src/google/protobuf/descriptor.proto",
+    ],
+    path: "src",
+}
+
+filegroup {
+    name: "libprotobuf-internal-any-proto",
+    visibility: ["//visibility:public"],
+    srcs: [
+        "src/google/protobuf/any.proto",
+    ],
+    path: "src",
+}
+
+// Unit tests
+// =======================================================
+// Protos used in the lite test.
+// Protos used only in full tests. This list should be all test protos
+// minus the lite protos. The full test uses both sets, all compiled as
+// full protos. unittest_legacy_features.proto depends on Java internal
+// protos.
+// Java unit tests
+// =======================================================
+// Python unit tests
+// =======================================================
+// To test java proto params build rules.
+// =======================================================
+// To test Android-specific nanoproto features.
+// =======================================================
+// Java micro generator plugin
+// =======================================================
+cc_binary_host {
+    name: "protoc-gen-javamicro",
+    visibility: ["//visibility:public"],
+    defaults: ["protobuf-cflags-defaults"],
+    srcs: [
+        "src/google/protobuf/compiler/javamicro/javamicro_enum.cc",
+        "src/google/protobuf/compiler/javamicro/javamicro_enum_field.cc",
+        "src/google/protobuf/compiler/javamicro/javamicro_field.cc",
+        "src/google/protobuf/compiler/javamicro/javamicro_file.cc",
+        "src/google/protobuf/compiler/javamicro/javamicro_generator.cc",
+        "src/google/protobuf/compiler/javamicro/javamicro_helpers.cc",
+        "src/google/protobuf/compiler/javamicro/javamicro_main.cc",
+        "src/google/protobuf/compiler/javamicro/javamicro_message.cc",
+        "src/google/protobuf/compiler/javamicro/javamicro_message_field.cc",
+        "src/google/protobuf/compiler/javamicro/javamicro_primitive_field.cc",
+    ],
+    cflags: [
+        "-Wno-unused-private-field",
+    ],
+    local_include_dirs: ["src"],
+    static_libs: [
+        "libprotoc",
+        "libz",
+    ],
+    stl: "libc++_static",
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+// Java nano generator plugin
+// =======================================================
+cc_binary_host {
+    name: "protoc-gen-javanano",
+    visibility: ["//visibility:public"],
+    defaults: ["protobuf-cflags-defaults"],
+    srcs: [
+        "src/google/protobuf/compiler/javanano/javanano_enum.cc",
+        "src/google/protobuf/compiler/javanano/javanano_enum_field.cc",
+        "src/google/protobuf/compiler/javanano/javanano_extension.cc",
+        "src/google/protobuf/compiler/javanano/javanano_field.cc",
+        "src/google/protobuf/compiler/javanano/javanano_file.cc",
+        "src/google/protobuf/compiler/javanano/javanano_generator.cc",
+        "src/google/protobuf/compiler/javanano/javanano_helpers.cc",
+        "src/google/protobuf/compiler/javanano/javanano_main.cc",
+        "src/google/protobuf/compiler/javanano/javanano_map_field.cc",
+        "src/google/protobuf/compiler/javanano/javanano_message.cc",
+        "src/google/protobuf/compiler/javanano/javanano_message_field.cc",
+        "src/google/protobuf/compiler/javanano/javanano_primitive_field.cc",
+    ],
+    cflags: [
+        "-Wno-unused-private-field",
+    ],
+    local_include_dirs: ["src"],
+    static_libs: [
+        "libprotoc",
+        "libz",
+    ],
+    stl: "libc++_static",
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}

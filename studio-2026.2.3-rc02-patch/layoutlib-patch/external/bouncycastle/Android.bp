@@ -1,0 +1,129 @@
+//
+// Copyright (C) 2010 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+package {
+    default_visibility: ["//visibility:private"],
+    default_applicable_licenses: ["external_bouncycastle_license"],
+}
+
+// Added automatically by a large-scale-change that took the approach of
+// 'apply every license found to every target'. While this makes sure we respect
+// every license restriction, it may not be entirely correct.
+//
+// e.g. GPL in an MIT project might only apply to the contrib/ directory.
+//
+// Please consider splitting the single license below into multiple licenses,
+// taking care not to lose any license_kind information, and overriding the
+// default license using the 'licenses: [...]' property on targets as needed.
+//
+// For unused files, consider creating a 'fileGroup' with "//visibility:private"
+// to attach the license to, and including a comment whether the files may be
+// used in the current project.
+// See: http://go/android-license-faq
+license {
+    name: "external_bouncycastle_license",
+    visibility: [":__subpackages__"],
+    license_kinds: [
+        "SPDX-license-identifier-Apache-2.0",
+        "SPDX-license-identifier-BSD",
+        "SPDX-license-identifier-MIT",
+    ],
+    license_text: [
+        "NOTICE",
+    ],
+}
+
+// The src files for bouncycastle, used to generate core platform / intra-core
+// API stubs.
+filegroup {
+    name: "bouncycastle_java_files",
+    visibility: [
+        "//libcore",
+    ],
+    srcs: ["repackaged/bcprov/src/main/java/**/*.java"],
+}
+
+// A bouncycastle library repackaged in com.android.org.bouncycastle for use
+// in the ART module. Repackaging is needed to avoid conflict with the
+// original org.bouncycastle package.
+// A bouncycastle library repackaged in com.android.internal.org.bouncycastle
+// for use in the Android platform where it is important not to conflict with
+// the original org.bouncycastle package or the one in the ART module.
+unbundled_visibility = [
+    "//art/build/sdk",
+    "//build/make/tools/signapk",
+    "//build/make/tools/signtos",
+    "//cts/hostsidetests/devicepolicy/app/DeviceOwner",
+    "//cts/tests/libcore/okhttp",
+    "//cts/tests/security",
+    "//cts/tests/tests/keystore",
+    "//external/android-key-attestation",
+    "//external/conscrypt",
+    "//external/okhttp",
+    "//external/keyattestation",
+    "//external/robolectric-shadows",
+    "//external/robolectric-shadows/robolectric",
+    "//external/robolectric-shadows/shadows/supportv4",
+    "//external/robolectric-shadows/shadows/httpclient",
+    "//external/robolectric",
+    "//external/robolectric/robolectric",
+    "//external/robolectric/shadows/supportv4",
+    "//external/robolectric/shadows/httpclient",
+    "//external/wycheproof",
+    "//frameworks/opt/net/wifi/service",
+    "//frameworks/opt/net/wifi/tests/wifitests",
+    "//packages/apps/CertInstaller",
+    "//packages/apps/KeyChain",
+    "//packages/apps/RemoteProvisioner/tests/unittests",
+    "//packages/modules/Connectivity/tests/cts/net",
+    "//packages/modules/RemoteKeyProvisioning/app/tests/unit",
+    "//packages/modules/Virtualization/tests/vm_attestation",
+    "//packages/modules/Wifi/service",
+    "//packages/modules/Wifi/service/tests/wifitests",
+    "//libcore",
+    "//system/extras/verity",
+    "//system/security/identity/util",
+    "//tools/apksig",
+    "//tools/security/remote_provisioning/attestation_testing",
+    "//vendor:__subpackages__",
+]
+
+// A bouncycastle library in the original org.bouncycastle package for use
+// outside of the platform. e.g. for host or in unbundled apps.
+// Bouncycastle PKIX classes in the original org.bouncycastle package for use
+// outside of the platform. e.g. for host or in unbundled apps / CTS tests.
+// Bouncycastle OCSP classes in the original org.bouncycastle package for use
+// outside of the platform. e.g. for host or in unbundled apps / CTS tests.
+// For compatibility with old bouncycastle-host name.
+//
+// When converting .mk files to .bp files do not change the visibility of this
+// module, instead replace usages of this with bouncycastle-unbundled.
+// Bouncycastle subset for use by frameworks/opt/net/ike project.
+//
+// Avoids including the whole of bouncycastle_unbundled in ike.
+//
+// Specifically, SHA1Digest and MD4Digest (and their dependencies) must be used by IKEv2 to support
+// legacy authentication methods.
+// Bouncycastle for use by packages/modules/ExtServices project.
+//
+// Excludes directories not needed for ASN1*.java and X509* sources.
+//
+// Bouncycastle for use by packages/modules/Uwb project.
+//
+//Excludes directories not needed.
+// Bouncycastle for use by packages/modules/WebApp and LSKF Recovery project .
+//
+// Excludes directories not needed.

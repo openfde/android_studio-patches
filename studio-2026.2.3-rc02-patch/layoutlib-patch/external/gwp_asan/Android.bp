@@ -1,0 +1,154 @@
+//
+// Copyright (C) 2019 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+package {
+    default_applicable_licenses: ["external_gwp_asan_license"],
+}
+
+// Added automatically by a large-scale-change that took the approach of
+// 'apply every license found to every target'. While this makes sure we respect
+// every license restriction, it may not be entirely correct.
+//
+// e.g. GPL in an MIT project might only apply to the contrib/ directory.
+//
+// Please consider splitting the single license below into multiple licenses,
+// taking care not to lose any license_kind information, and overriding the
+// default license using the 'licenses: [...]' property on targets as needed.
+//
+// For unused files, consider creating a 'fileGroup' with "//visibility:private"
+// to attach the license to, and including a comment whether the files may be
+// used in the current project.
+// See: http://go/android-license-faq
+license {
+    name: "external_gwp_asan_license",
+    visibility: [":__subpackages__"],
+    license_kinds: [
+        "SPDX-license-identifier-Apache-2.0",
+        "SPDX-license-identifier-BSD",
+        "SPDX-license-identifier-MIT",
+        "SPDX-license-identifier-NCSA",
+    ],
+    license_text: [
+        "LICENSE.TXT",
+    ],
+}
+
+cc_defaults {
+    name: "gwp_asan_defaults",
+    host_supported: true,
+    vendor_available: true,
+    product_available: true,
+    recovery_available: true,
+    native_bridge_supported: true,
+    ramdisk_available: true,
+    vendor_ramdisk_available: true,
+
+    // GWP-ASan currently has no support for darwin.
+    target: {
+        android: {
+            enabled: false,
+        },
+        darwin: {
+            enabled: false,
+        },
+    },
+    min_sdk_version: "S",
+}
+
+cc_defaults {
+    name: "gwp_asan_no_libs_defaults",
+    defaults: ["gwp_asan_defaults"],
+
+    // GWP-ASan is used by bionic libc, and should have no libc/libc++
+    // dependencies.
+    target: {
+        bionic: {
+            system_shared_libs: [],
+            header_libs: ["libc_headers"],
+        },
+    },
+    stl: "none",
+}
+
+cc_library_headers {
+    name: "gwp_asan_headers",
+    defaults: [
+        "gwp_asan_defaults",
+        "gwp_asan_no_libs_defaults",
+    ],
+    export_include_dirs: [
+        ".",
+    ],
+    apex_available: [
+        // This header lib is compiled also as part of the platform due to libasync_safe
+        // and others that are compiled with this header and are statically included
+        // in the platform side.
+        "//apex_available:platform",
+        "com.android.runtime",
+    ],
+}
+
+// Only static linkage is provided for performance reasons.
+cc_library_static {
+    name: "gwp_asan",
+    defaults: ["gwp_asan_no_libs_defaults"],
+    header_libs: [
+        "gwp_asan_headers",
+    ],
+    srcs: [
+        "gwp_asan/common.cpp",
+        "gwp_asan/crash_handler.cpp", // for __gwp_asan_error_is_mine in libc().
+        "gwp_asan/guarded_pool_allocator.cpp",
+        "gwp_asan/platform_specific/common_posix.cpp",
+        "gwp_asan/platform_specific/guarded_pool_allocator_posix.cpp",
+        "gwp_asan/platform_specific/mutex_posix.cpp",
+        "gwp_asan/platform_specific/utilities_posix.cpp",
+        "gwp_asan/stack_trace_compressor.cpp",
+    ],
+    apex_available: [
+        // Required to not occlude the default platform variation from being
+        // skipped by the apex mutator. If this happens - the license file for
+        // the static GWP-ASan library won't be generated, and you'll get errors
+        // at build time.
+        "//apex_available:platform",
+
+        "com.android.runtime", // GWP-ASan is used in libc.
+        "com.android.media.swcodec", // libc_scudo (from media) uses GWP-ASan.
+    ],
+}
+
+// GWP-ASan crash handler API. Provides all the tools you need to symbolize a
+// GWP-ASan crash.
+cc_library_static {
+    name: "gwp_asan_crash_handler",
+    defaults: ["gwp_asan_no_libs_defaults"],
+    header_libs: [
+        "gwp_asan_headers",
+    ],
+    srcs: [
+        "gwp_asan/common.cpp",
+        "gwp_asan/crash_handler.cpp",
+        "gwp_asan/platform_specific/common_posix.cpp",
+        "gwp_asan/platform_specific/utilities_posix.cpp",
+        "gwp_asan/stack_trace_compressor.cpp",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.runtime",
+    ],
+}
+
+// These unit tests are also continuously run upstream in LLVM's buildbots.

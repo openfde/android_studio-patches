@@ -1,0 +1,155 @@
+From bb9a24deb3a1743774c69c684f923fc37c4629ad Mon Sep 17 00:00:00 2001
+From: pngcui <pngcui1224@163.com>
+Date: Mon, 21 Dec 2026 11:36:35 +0800
+Subject: [PATCH] fix build fail for linux-arm64
+
+Change-Id: I27ee8326f2fcb0902e7d80ea8214c97ccddfeed1
+---
+ toolchains/cc/linux_clang/clang.BUILD   | 18 ++++++++---------
+ toolchains/cc/linux_clang/gcc_lib.BUILD | 26 ++++++++++++-------------
+ 2 files changed, 22 insertions(+), 22 deletions(-)
+
+diff --git a/toolchains/cc/linux_clang/clang.BUILD b/toolchains/cc/linux_clang/clang.BUILD
+index 3eaedfab..81a97194 100644
+--- a/toolchains/cc/linux_clang/clang.BUILD
++++ b/toolchains/cc/linux_clang/clang.BUILD
+@@ -94,13 +94,13 @@ cc_tool(
+ cc_toolchain_import(
+     name = "libcxx",
+     dynamic_mode_libs = [
+-        ":lib/x86_64-unknown-linux-gnu/libc++.so",
+-        ":lib/x86_64-unknown-linux-gnu/libc++abi.so",
++        ":lib/aarch64-unknown-linux-gnu/libc++.so",
++        ":lib/aarch64-unknown-linux-gnu/libc++abi.so",
+     ],
+     include_paths = [":include/c++/v1"],
+     static_mode_libs = [
+-        ":lib/x86_64-unknown-linux-gnu/libc++.a",
+-        ":lib/x86_64-unknown-linux-gnu/libc++abi.a",
++        ":lib/aarch64-unknown-linux-gnu/libc++.a",
++        ":lib/aarch64-unknown-linux-gnu/libc++abi.a",
+     ],
+     support_files = glob(["include/c++/v1/**"]),
+     visibility = ["//visibility:public"],
+@@ -122,25 +122,25 @@ cc_toolchain_import(
+ cc_toolchain_import(
+     name = "compiler_rt",
+     lib_search_paths = glob(
+-        ["lib/clang/*/lib/x86_64-unknown-linux-gnu"],
++        ["lib/clang/*/lib/aarch64-unknown-linux-gnu"],
+         exclude_directories = 0,
+     ),
+-    support_files = glob(["lib/clang/*/lib/x86_64-unknown-linux-gnu/*"]),
++    support_files = glob(["lib/clang/*/lib/aarch64-unknown-linux-gnu/*"]),
+     visibility = ["//visibility:public"],
+     deps = [":compiler_hdrs"],
+ )
+ 
+ copy_file(
+     name = "libunwind_as_libgcc",
+-    src = ":lib/x86_64-unknown-linux-gnu/libunwind.a",
+-    out = "lib_patch/x86_64-unknown-linux-gnu/libgcc_s.a",
++    src = ":lib/aarch64-unknown-linux-gnu/libunwind.a",
++    out = "lib_patch/aarch64-unknown-linux-gnu/libgcc_s.a",
+     visibility = ["//visibility:private"],
+ )
+ 
+ cc_toolchain_import(
+     name = "libunwind",
+     libs = [
+-        ":lib/x86_64-unknown-linux-gnu/libunwind.a",
++        ":lib/aarch64-unknown-linux-gnu/libunwind.a",
+         ":libunwind_as_libgcc",
+     ],
+     visibility = ["//visibility:public"],
+diff --git a/toolchains/cc/linux_clang/gcc_lib.BUILD b/toolchains/cc/linux_clang/gcc_lib.BUILD
+index e051208a..e8befddd 100644
+--- a/toolchains/cc/linux_clang/gcc_lib.BUILD
++++ b/toolchains/cc/linux_clang/gcc_lib.BUILD
+@@ -18,7 +18,7 @@ cc_toolchain_import(
+ cc_toolchain_import(
+     name = "linker",
+     support_files = [
+-        ":sysroot/usr/lib/ld-linux-x86-64.so.2",
++        ":sysroot/usr/lib/ld-linux-aarch64.so.1",
+     ],
+ )
+ 
+@@ -26,13 +26,13 @@ cc_toolchain_import(
+     name = "libs",
+     include_paths = [
+         ":sysroot/usr/include",
+-        ":sysroot/usr/include/x86_64-linux-gnu",
++        ":sysroot/usr/include/aarch64-linux-gnu",
+     ],
+     support_files = glob(
+         [
+             "sysroot/usr/include/*.h",
+             "sysroot/usr/include/**/*.h",
+-            "sysroot/usr/include/x86_64-linux-gnu/**",
++            "sysroot/usr/include/aarch64-linux-gnu/**",
+         ],
+         allow_empty = True,
+         exclude = [
+@@ -42,26 +42,26 @@ cc_toolchain_import(
+         # keep sorted
+         ":sysroot/usr/lib/libc.so",
+         ":sysroot/usr/lib/libc.so.6",
+-        ":sysroot/usr/lib/libc-2.17.so",
++        ":sysroot/usr/lib/libc-2.31.so",
+         ":sysroot/usr/lib/libc_nonshared.a",
+         ":sysroot/usr/lib/libdl.so",
+         ":sysroot/usr/lib/libdl.so.2",
+-        ":sysroot/usr/lib/libdl-2.17.so",
++        ":sysroot/usr/lib/libdl-2.31.so",
+         ":sysroot/usr/lib/libm.so",
+         ":sysroot/usr/lib/libm.so.6",
+-        ":sysroot/usr/lib/libm-2.17.so",
++        ":sysroot/usr/lib/libm-2.31.so",
+         ":sysroot/usr/lib/libpthread.so",
+         ":sysroot/usr/lib/libpthread.so.0",
+-        ":sysroot/usr/lib/libpthread-2.17.so",
++        ":sysroot/usr/lib/libpthread-2.31.so",
+         ":sysroot/usr/lib/libpthread_nonshared.a",
+         ":sysroot/usr/lib/libresolv.so",
+         ":sysroot/usr/lib/libresolv.so.2",
+-        ":sysroot/usr/lib/libresolv-2.17.so",
++        ":sysroot/usr/lib/libresolv-2.31.so",
+         ":sysroot/usr/lib/librt.so",
+         ":sysroot/usr/lib/librt.so.1",
+-        ":sysroot/usr/lib/librt-2.17.so",
++        ":sysroot/usr/lib/librt-2.31.so",
+         ":sysroot/usr/lib/libutil.so",
+-        ":sysroot/usr/lib/libutil-2.17.so",
++        ":sysroot/usr/lib/libutil-2.31.so",
+     ],
+     deps = [":linker"],
+ )
+@@ -74,7 +74,7 @@ cc_import(
+     ),
+     includes = ["sysroot/usr/include"],
+     interface_library = ":sysroot/usr/lib/libpulse.so",
+-    shared_library = ":sysroot/usr/lib/libpulse.so.0.15.3",
++    shared_library = ":sysroot/usr/lib/libpulse.so.0.21.2",
+     visibility = ["//visibility:public"],
+ )
+ 
+@@ -93,7 +93,7 @@ cc_import(
+ cc_import(
+     name = "libutil",
+     interface_library = ":sysroot/usr/lib/libutil.so",
+-    shared_library = ":sysroot/usr/lib/libutil-2.17.so",
++    shared_library = ":sysroot/usr/lib/libutil-2.31.so",
+     visibility = ["//visibility:public"],
+ )
+ 
+@@ -116,5 +116,5 @@ filegroup(
+ )
+ 
+ exports_files(
+-    srcs = ["lib/gcc/x86_64-linux/4.8.3"],
++    srcs = ["lib/gcc/aarch64-linux-gnu/9"],
+ )
+-- 
+2.25.1
+

@@ -1,0 +1,415 @@
+// Copyright 2010 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+bug_component_id = 48069
+
+fuzz_email_cc = ["jzern@google.com"]
+
+//##############################################
+
+package {
+    default_applicable_licenses: ["external_webp_license"],
+}
+
+// Added automatically by a large-scale-change
+//
+// large-scale-change included anything that looked like it might be a license
+// text as a license_text. e.g. LICENSE, NOTICE, COPYING etc.
+//
+// Please consider removing redundant or irrelevant files from 'license_text:'.
+// See: http://go/android-license-faq
+license {
+    name: "external_webp_license",
+    visibility: [":__subpackages__"],
+    license_kinds: [
+        "SPDX-license-identifier-BSD",
+    ],
+    license_text: [
+        "COPYING",
+        "NOTICE",
+        "PATENTS",
+    ],
+}
+
+cc_library_static {
+    name: "webp-headers",
+    host_supported: true,
+    export_include_dirs: ["src"],
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+//##############################################
+
+libwebp_x86_cflags = [
+    "-DWEBP_HAVE_AVX2",
+    "-DWEBP_HAVE_SSE41",
+]
+libwebp_x86_64_cflags = libwebp_x86_cflags
+
+cc_defaults {
+    name: "libwebp_defaults",
+
+    arch: {
+        arm: {
+            instruction_set: "arm",
+        },
+        x86: {
+            cflags: libwebp_x86_cflags,
+        },
+        x86_64: {
+            cflags: libwebp_x86_64_cflags,
+        },
+    },
+
+    cflags: [
+        "-DANDROID",
+        "-DWEBP_SWAP_16BIT_CSP",
+        "-DWEBP_USE_THREAD",
+        "-O2",
+        "-Wall",
+        "-Werror",
+    ],
+
+    local_include_dirs: ["."],
+
+
+    static_libs: ["webp-headers"],
+
+    target: {
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+libwebp_encode_avx2_srcs = [
+    "src/dsp/lossless_enc_avx2.c",
+]
+
+cc_library_static {
+    name: "libwebp-encode-avx2",
+    defaults: ["libwebp_defaults"],
+    host_supported: true,
+    visibility: ["//visibility:private"],
+
+    cflags: [
+        "-Xclang -target-feature",
+        // This comment prevents bpfmt from sorting the flags incorrectly.
+        "-Xclang +avx2",
+    ],
+
+    arch: {
+        x86: {
+            srcs: libwebp_encode_avx2_srcs,
+        },
+
+        x86_64: {
+            srcs: libwebp_encode_avx2_srcs,
+        },
+    },
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+libwebp_encode_sse41_srcs = [
+    "src/dsp/enc_sse41.c",
+    "src/dsp/lossless_enc_sse41.c",
+]
+
+cc_library_static {
+    name: "libwebp-encode-sse41",
+    defaults: ["libwebp_defaults"],
+    host_supported: true,
+    visibility: ["//visibility:private"],
+
+    cflags: [
+        "-Xclang -target-feature",
+        // This comment prevents bpfmt from sorting the flags incorrectly.
+        "-Xclang +sse4.1",
+    ],
+
+    arch: {
+        x86: {
+            srcs: libwebp_encode_sse41_srcs,
+        },
+
+        x86_64: {
+            srcs: libwebp_encode_sse41_srcs,
+        },
+    },
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+cc_library_static {
+    name: "libwebp-encode",
+    defaults: ["libwebp_defaults"],
+    host_supported: true,
+    srcs: [
+        "sharpyuv/sharpyuv.c",
+        "sharpyuv/sharpyuv_cpu.c",
+        "sharpyuv/sharpyuv_csp.c",
+        "sharpyuv/sharpyuv_dsp.c",
+        "sharpyuv/sharpyuv_gamma.c",
+        "sharpyuv/sharpyuv_neon.c",
+        "sharpyuv/sharpyuv_sse2.c",
+        "src/dsp/cost.c",
+        "src/dsp/cost_mips32.c",
+        "src/dsp/cost_mips_dsp_r2.c",
+        "src/dsp/cost_neon.c",
+        "src/dsp/cost_sse2.c",
+        "src/dsp/cpu.c",
+        "src/dsp/enc.c",
+        "src/dsp/enc_mips32.c",
+        "src/dsp/enc_mips_dsp_r2.c",
+        "src/dsp/enc_msa.c",
+        "src/dsp/enc_neon.c",
+        "src/dsp/enc_sse2.c",
+        "src/dsp/lossless_enc.c",
+        "src/dsp/lossless_enc_mips32.c",
+        "src/dsp/lossless_enc_mips_dsp_r2.c",
+        "src/dsp/lossless_enc_msa.c",
+        "src/dsp/lossless_enc_neon.c",
+        "src/dsp/lossless_enc_sse2.c",
+        "src/dsp/ssim.c",
+        "src/dsp/ssim_sse2.c",
+        "src/enc/alpha_enc.c",
+        "src/enc/analysis_enc.c",
+        "src/enc/backward_references_cost_enc.c",
+        "src/enc/backward_references_enc.c",
+        "src/enc/config_enc.c",
+        "src/enc/cost_enc.c",
+        "src/enc/filter_enc.c",
+        "src/enc/frame_enc.c",
+        "src/enc/histogram_enc.c",
+        "src/enc/iterator_enc.c",
+        "src/enc/near_lossless_enc.c",
+        "src/enc/picture_csp_enc.c",
+        "src/enc/picture_enc.c",
+        "src/enc/picture_psnr_enc.c",
+        "src/enc/picture_rescale_enc.c",
+        "src/enc/picture_tools_enc.c",
+        "src/enc/predictor_enc.c",
+        "src/enc/quant_enc.c",
+        "src/enc/syntax_enc.c",
+        "src/enc/token_enc.c",
+        "src/enc/tree_enc.c",
+        "src/enc/vp8l_enc.c",
+        "src/enc/webp_enc.c",
+        "src/mux/anim_encode.c",
+        "src/mux/muxedit.c",
+        "src/mux/muxinternal.c",
+        "src/mux/muxread.c",
+        "src/utils/bit_writer_utils.c",
+        "src/utils/huffman_encode_utils.c",
+        "src/utils/quant_levels_utils.c",
+    ],
+
+    arch: {
+        x86: {
+            whole_static_libs: [
+                "libwebp-encode-avx2",
+                "libwebp-encode-sse41",
+            ],
+        },
+
+        x86_64: {
+            whole_static_libs: [
+                "libwebp-encode-avx2",
+                "libwebp-encode-sse41",
+            ],
+        },
+    },
+
+    export_static_lib_headers: ["webp-headers"],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+//##############################################
+
+libwebp_decode_avx2_srcs = [
+    "src/dsp/lossless_avx2.c",
+]
+
+cc_library_static {
+    name: "libwebp-decode-avx2",
+    defaults: ["libwebp_defaults"],
+    host_supported: true,
+    visibility: ["//visibility:private"],
+
+    cflags: [
+        "-Xclang -target-feature",
+        // This comment prevents bpfmt from sorting the flags incorrectly.
+        "-Xclang +avx2",
+    ],
+
+    arch: {
+        x86: {
+            srcs: libwebp_decode_avx2_srcs,
+        },
+
+        x86_64: {
+            srcs: libwebp_decode_avx2_srcs,
+        },
+    },
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+libwebp_decode_sse41_srcs = [
+    "src/dsp/alpha_processing_sse41.c",
+    "src/dsp/dec_sse41.c",
+    "src/dsp/lossless_sse41.c",
+    "src/dsp/upsampling_sse41.c",
+    "src/dsp/yuv_sse41.c",
+]
+
+cc_library_static {
+    name: "libwebp-decode-sse41",
+    defaults: ["libwebp_defaults"],
+    host_supported: true,
+    visibility: ["//visibility:private"],
+
+    cflags: [
+        "-Xclang -target-feature",
+        // This comment prevents bpfmt from sorting the flags incorrectly.
+        "-Xclang +sse4.1",
+    ],
+
+    arch: {
+        x86: {
+            srcs: libwebp_decode_sse41_srcs,
+        },
+
+        x86_64: {
+            srcs: libwebp_decode_sse41_srcs,
+        },
+    },
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+cc_library_static {
+    name: "libwebp-decode",
+    defaults: ["libwebp_defaults"],
+    host_supported: true,
+    srcs: [
+        "src/dec/alpha_dec.c",
+        "src/dec/buffer_dec.c",
+        "src/dec/frame_dec.c",
+        "src/dec/idec_dec.c",
+        "src/dec/io_dec.c",
+        "src/dec/quant_dec.c",
+        "src/dec/tree_dec.c",
+        "src/dec/vp8_dec.c",
+        "src/dec/vp8l_dec.c",
+        "src/dec/webp_dec.c",
+        "src/demux/anim_decode.c",
+        "src/demux/demux.c",
+        "src/dsp/alpha_processing.c",
+        "src/dsp/alpha_processing_mips_dsp_r2.c",
+        "src/dsp/alpha_processing_neon.c",
+        "src/dsp/alpha_processing_sse2.c",
+        "src/dsp/cpu.c",
+        "src/dsp/dec.c",
+        "src/dsp/dec_clip_tables.c",
+        "src/dsp/dec_mips32.c",
+        "src/dsp/dec_mips_dsp_r2.c",
+        "src/dsp/dec_msa.c",
+        "src/dsp/dec_neon.c",
+        "src/dsp/dec_sse2.c",
+        "src/dsp/filters.c",
+        "src/dsp/filters_mips_dsp_r2.c",
+        "src/dsp/filters_msa.c",
+        "src/dsp/filters_neon.c",
+        "src/dsp/filters_sse2.c",
+        "src/dsp/lossless.c",
+        "src/dsp/lossless_mips_dsp_r2.c",
+        "src/dsp/lossless_msa.c",
+        "src/dsp/lossless_neon.c",
+        "src/dsp/lossless_sse2.c",
+        "src/dsp/rescaler.c",
+        "src/dsp/rescaler_mips32.c",
+        "src/dsp/rescaler_mips_dsp_r2.c",
+        "src/dsp/rescaler_msa.c",
+        "src/dsp/rescaler_neon.c",
+        "src/dsp/rescaler_sse2.c",
+        "src/dsp/upsampling.c",
+        "src/dsp/upsampling_mips_dsp_r2.c",
+        "src/dsp/upsampling_msa.c",
+        "src/dsp/upsampling_neon.c",
+        "src/dsp/upsampling_sse2.c",
+        "src/dsp/yuv.c",
+        "src/dsp/yuv_mips32.c",
+        "src/dsp/yuv_mips_dsp_r2.c",
+        "src/dsp/yuv_neon.c",
+        "src/dsp/yuv_sse2.c",
+        "src/utils/bit_reader_utils.c",
+        "src/utils/color_cache_utils.c",
+        "src/utils/filters_utils.c",
+        "src/utils/huffman_utils.c",
+        "src/utils/palette.c",
+        "src/utils/quant_levels_dec_utils.c",
+        "src/utils/random_utils.c",
+        "src/utils/rescaler_utils.c",
+        "src/utils/thread_utils.c",
+        "src/utils/utils.c",
+    ],
+
+    arch: {
+        x86: {
+            whole_static_libs: [
+                "libwebp-decode-avx2",
+                "libwebp-decode-sse41",
+            ],
+        },
+
+        x86_64: {
+            whole_static_libs: [
+                "libwebp-decode-avx2",
+                "libwebp-decode-sse41",
+            ],
+        },
+    },
+
+    export_static_lib_headers: ["webp-headers"],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}

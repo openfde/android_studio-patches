@@ -1,0 +1,100 @@
+package {
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "frameworks_native_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["frameworks_native_license"],
+    default_team: "trendy_team_android_core_graphics_stack",
+}
+
+cc_defaults {
+    name: "libcompositionengine_defaults",
+    defaults: [
+        "aconfig_lib_cc_static_link.defaults",
+        "android.hardware.graphics.composer3-ndk_shared",
+        "librenderengine_deps",
+        "libtimestats_deps",
+        "surfaceflinger_defaults",
+        "libsurfaceflinger_proto_deps",
+        "poweradvisor_deps",
+    ],
+    cflags: [
+        "-DATRACE_TAG=ATRACE_TAG_GRAPHICS",
+    ],
+    shared_libs: [
+        "android.hardware.graphics.allocator@2.0",
+        "android.hardware.graphics.composer@2.1",
+        "android.hardware.graphics.composer@2.2",
+        "android.hardware.graphics.composer@2.3",
+        "android.hardware.graphics.composer@2.4",
+        "libbase",
+        "libcutils",
+        "libgui",
+        "liblog",
+        "libnativewindow",
+        "libprotobuf-cpp-lite",
+        "libSurfaceFlingerProp",
+        "libui",
+        "libutils",
+    ],
+    static_libs: [
+        "libguiflags",
+        "libmath",
+        "librenderengine",
+        "libtimestats",
+        "libtonemap",
+        "libaidlcommonsupport",
+        "libprocessgroup",
+        "libprocessgroup_util",
+        "libjsoncpp",
+    ],
+    header_libs: [
+        "android.hardware.graphics.composer@2.1-command-buffer",
+        "android.hardware.graphics.composer@2.2-command-buffer",
+        "android.hardware.graphics.composer@2.3-command-buffer",
+        "android.hardware.graphics.composer@2.4-command-buffer",
+        "android.hardware.graphics.composer3-command-buffer-V5",
+        "libsurfaceflinger_backend_headers",
+    ],
+}
+
+filegroup {
+    name: "libcompositionengine_sources",
+    srcs: [
+        "src/planner/CachedSet.cpp",
+        "src/planner/Flattener.cpp",
+        "src/planner/LayerState.cpp",
+        "src/planner/Planner.cpp",
+        "src/planner/Predictor.cpp",
+        "src/planner/TexturePool.cpp",
+        "src/ClientCompositionRequestCache.cpp",
+        "src/CompositionEngine.cpp",
+        "src/Display.cpp",
+        "src/DisplayColorProfile.cpp",
+        "src/DisplaySurface.cpp",
+        "src/DumpHelpers.cpp",
+        "src/HwcAsyncWorker.cpp",
+        "src/HwcBufferCache.cpp",
+        "src/LayerFECompositionState.cpp",
+        "src/Output.cpp",
+        "src/OutputCompositionState.cpp",
+        "src/OutputLayer.cpp",
+        "src/OutputLayerCompositionState.cpp",
+        "src/RenderSurface.cpp",
+    ],
+}
+
+cc_library {
+    name: "libcompositionengine",
+    defaults: [
+        "libcompositionengine_defaults",
+        "libsurfaceflinger_common_deps",
+    ],
+    srcs: [
+        ":libcompositionengine_sources",
+    ],
+    local_include_dirs: ["include"],
+    export_include_dirs: ["include"],
+}
+

@@ -1,0 +1,310 @@
+package {
+    default_applicable_licenses: ["external_tflite-support_license"],
+}
+
+// Added automatically by a large-scale-change that took the approach of
+// 'apply every license found to every target'. While this makes sure we respect
+// every license restriction, it may not be entirely correct.
+//
+// e.g. GPL in an MIT project might only apply to the contrib/ directory.
+//
+// Please consider splitting the single license below into multiple licenses,
+// taking care not to lose any license_kind information, and overriding the
+// default license using the 'licenses: [...]' property on targets as needed.
+//
+// For unused files, consider creating a 'fileGroup' with "//visibility:private"
+// to attach the license to, and including a comment whether the files may be
+// used in the current project.
+// See: http://go/android-license-faq
+
+// TODO (ag/17748161): Split into smaller localized build files as necessary.
+
+license {
+    name: "external_tflite-support_license",
+    visibility: [":__subpackages__"],
+    license_kinds: [
+        "SPDX-license-identifier-Apache-2.0",
+        "SPDX-license-identifier-BSD",
+        "SPDX-license-identifier-MIT",
+    ],
+    license_text: [
+        "LICENSE",
+    ],
+}
+
+cc_defaults {
+    name: "tflite_support_defaults",
+    cflags: [
+        "-Wno-ignored-qualifiers",
+        "-Wno-missing-field-initializers",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+    ],
+}
+
+TFLITE_ABSL_LIBS = [
+    "absl_memory",
+    "absl_status",
+    "absl_strings",
+    "absl_flags_flag",
+    "absl_flags_parse",
+    "absl_container_node_hash_map",
+]
+
+cc_library_static {
+    name: "tflite_support",
+    min_sdk_version: "30",
+    stl: "libc++_static",
+    export_include_dirs: ["."],
+    srcs: [
+        "tensorflow_lite_support/cc/utils/common_utils.cc",
+        "tensorflow_lite_support/custom_ops/kernel/sentencepiece/sentencepiece_tokenizer_tflite.cc",
+        "tensorflow_lite_support/custom_ops/kernel/sentencepiece/optimized_encoder.cc",
+        "tensorflow_lite_support/custom_ops/kernel/ragged/ragged_range_tflite.cc",
+        "tensorflow_lite_support/custom_ops/kernel/ragged/ragged_tensor_to_tensor_tflite.cc",
+    ],
+    cflags: [
+        "-Werror",
+        "-Wall",
+        "-O2",
+        "-Wno-missing-field-initializers",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+    ],
+    generated_headers: [
+        "tflite_support_spm_config",
+        "tflite_support_spm_encoder_config",
+    ],
+    header_libs: [
+        "tensorflow_headers",
+        "flatbuffer_headers",
+    ],
+    static_libs: [
+        "libtflite_static",
+    ] + TFLITE_ABSL_LIBS,
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.adservices",
+        "com.android.extservices",
+    ],
+
+    visibility: ["//external/libtextclassifier:__subpackages__"],
+}
+
+cc_library_static {
+    name: "tflite_support_tokenizers",
+    srcs: [
+        "tensorflow_lite_support/cc/task/core/task_utils.cc",
+        "tensorflow_lite_support/cc/text/tokenizers/regex_tokenizer.cc",
+        "tensorflow_lite_support/cc/text/tokenizers/tokenizer_utils.cc",
+        "tensorflow_lite_support/cc/utils/common_utils.cc",
+    ],
+    defaults: ["tflite_support_defaults"],
+    stl: "libc++_static",
+    min_sdk_version: "30",
+    export_include_dirs: ["."],
+    header_libs: [
+        // TODO (ag/17748161): Create target for just TFLite headers and use here.
+        "tensorflow_headers",
+        "flatbuffer_headers",
+        "libtextclassifier_flatbuffer_headers",
+    ],
+    generated_headers: ["tflite_support_metadata_schema"],
+    static_libs: [
+        "libtextclassifier_bert_tokenizer",
+        "libtflite_static",
+    ] + TFLITE_ABSL_LIBS,
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.adservices",
+        "com.android.extservices",
+    ],
+}
+
+cc_library_static {
+    name: "tflite_support_classifiers",
+    srcs: [
+        "tensorflow_lite_support/cc/task/text/nlclassifier/**/*.cc",
+        "tensorflow_lite_support/cc/common.cc",
+        "tensorflow_lite_support/cc/port/default/tflite_wrapper.cc",
+        "tensorflow_lite_support/cc/port/default/statusor.cc",
+    ],
+    defaults: ["tflite_support_defaults"],
+    stl: "libc++_static",
+    min_sdk_version: "30",
+    export_include_dirs: ["."],
+    header_libs: [
+        // TODO (ag/17748161): Create target for just TFLite headers and use here.
+        "tensorflow_headers",
+        "flatbuffer_headers",
+    ],
+    generated_headers: ["tflite_support_metadata_schema"],
+    static_libs: [
+        "libtflite_static",
+        "tflite_configuration_proto",
+        "tflite_support_task_core_proto",
+        "tflite_support_tokenizers",
+        "tflite_support_metadata_extractor",
+    ] + TFLITE_ABSL_LIBS,
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.adservices",
+        "com.android.extservices",
+    ],
+}
+
+cc_library_shared {
+    name: "libtflite_support_classifiers_native",
+    srcs: [
+        "tensorflow_lite_support/java/src/native/task/text/nlclassifier/bert_nlclassifier/bert_nl_classifier_jni.cc",
+        "tensorflow_lite_support/java/src/native/task/text/nlclassifier/nl_classifier_jni.cc",
+        "tensorflow_lite_support/java/src/native/task/text/nlclassifier/nl_classifier_jni_utils.cc",
+        "tensorflow_lite_support/java/src/native/task/core/rbtml_op_resolver.cc",
+        "tensorflow_lite_support/custom_ops/kernel/unsorted_segment.cc",
+        "tensorflow_lite_support/cc/utils/jni_utils.cc",
+    ],
+    version_script: "tensorflow_lite_support/java/tflite_version_script.lds",
+    shared_libs: [
+        "liblog",
+        "libz",
+    ],
+    static_libs: [
+        "libprotobuf-cpp-lite-ndk",
+        "libtextclassifier_bert_tokenizer",
+        "libtflite_static",
+        "tflite_configuration_proto",
+        "tflite_support_classifiers",
+        "tflite_support_libz",
+        "tflite_support_metadata_extractor",
+        "tflite_support_task_core",
+        "tflite_support_task_core_proto",
+        "tflite_support_tokenizers",
+    ] + TFLITE_ABSL_LIBS,
+    header_libs: [
+        // TODO (ag/17748161): Create target for just TFLite headers and use here.
+        "tensorflow_headers",
+        "flatbuffer_headers",
+        "jni_headers",
+        "libtextclassifier_flatbuffer_headers",
+    ],
+    generated_headers: [
+        "libtflite_mutable_schema",
+        "tflite_support_metadata_schema",
+    ],
+    defaults: ["tflite_support_defaults"],
+    stl: "libc++_static",
+    min_sdk_version: "30",
+    export_include_dirs: ["."],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.adservices",
+        "com.android.extservices",
+    ],
+}
+
+cc_library_static {
+    name: "tflite_support_metadata_extractor",
+    srcs: [
+        "tensorflow_lite_support/metadata/cc/metadata_extractor.cc",
+        "tensorflow_lite_support/metadata/cc/utils/zip_readonly_mem_file.cc",
+    ],
+    defaults: ["tflite_support_defaults"],
+    stl: "libc++_static",
+    min_sdk_version: "30",
+    export_include_dirs: ["."],
+    header_libs: [
+        // TODO (ag/17748161): Create target for just TFLite headers and use here.
+        "tensorflow_headers",
+        "flatbuffer_headers",
+        "libtextclassifier_flatbuffer_headers",
+    ],
+    generated_headers: [
+        "libtflite_mutable_schema",
+        "tflite_support_metadata_schema",
+    ],
+    static_libs: [
+        "tflite_support_libz",
+    ] + TFLITE_ABSL_LIBS,
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.adservices",
+        "com.android.extservices",
+    ],
+}
+
+cc_library_static {
+    name: "tflite_support_task_core",
+    srcs: ["tensorflow_lite_support/cc/task/core/**/*.cc"],
+    defaults: ["tflite_support_defaults"],
+    stl: "libc++_static",
+    min_sdk_version: "30",
+    export_include_dirs: ["."],
+    header_libs: [
+        // TODO (ag/17748161): Create target for just TFLite headers and use here.
+        "tensorflow_headers",
+        "flatbuffer_headers",
+    ],
+    generated_headers: [
+        "libtflite_mutable_schema",
+        "tflite_support_metadata_schema",
+    ],
+    static_libs: [
+        "tflite_configuration_proto",
+        "tflite_support_task_core_proto",
+    ] + TFLITE_ABSL_LIBS,
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.adservices",
+        "com.android.extservices",
+    ],
+}
+
+cc_library_static {
+    name: "tflite_support_task_core_proto",
+    proto: {
+        type: "lite",
+        canonical_path_from_root: false,
+        export_proto_headers: true,
+    },
+    stl: "libc++",
+    srcs: ["tensorflow_lite_support/cc/task/core/proto/**/*.proto"],
+    min_sdk_version: "30",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.adservices",
+        "com.android.extservices",
+    ],
+}
+
+// -----------------
+// Generate headers with FlatBuffer schema compiler.
+// -----------------
+
+FLATC_ARGS = "$(location flatc) --cpp --no-union-value-namespacing --gen-object-api --keep-prefix -I external/tflite-support -o $$(dirname $(out)) "
+
+genrule {
+    name: "tflite_support_metadata_schema",
+    tools: ["flatc"],
+    srcs: ["tensorflow_lite_support/metadata/metadata_schema.fbs"],
+    cmd: FLATC_ARGS + " $(in)",
+    out: ["tensorflow_lite_support/metadata/metadata_schema_generated.h"],
+}
+
+genrule {
+    name: "tflite_support_spm_config",
+    tools: ["flatc"],
+    srcs: ["tensorflow_lite_support/custom_ops/kernel/sentencepiece/config.fbs"],
+    cmd: FLATC_ARGS + " $(in)",
+    out: ["tensorflow_lite_support/custom_ops/kernel/sentencepiece/config_generated.h"],
+}
+
+genrule {
+    name: "tflite_support_spm_encoder_config",
+    tools: ["flatc"],
+    srcs: [
+        "tensorflow_lite_support/custom_ops/kernel/sentencepiece/config.fbs",
+        "tensorflow_lite_support/custom_ops/kernel/sentencepiece/encoder_config.fbs",
+    ],
+    cmd: FLATC_ARGS + " $(location tensorflow_lite_support/custom_ops/kernel/sentencepiece/encoder_config.fbs)",
+    out: ["tensorflow_lite_support/custom_ops/kernel/sentencepiece/encoder_config_generated.h"],
+}

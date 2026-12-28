@@ -1,0 +1,84 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+aidl_interface {
+    name: "android.system.suspend.control.internal",
+    unstable: true,
+    local_include_dir: ".",
+    srcs: [
+        "android/system/suspend/internal/*.aidl",
+    ],
+    backend: {
+        java: {
+            enabled: false,
+        },
+    },
+}
+
+aidl_interface {
+    name: "android.system.suspend.control",
+    vendor_available: true,
+    local_include_dir: ".",
+    frozen: true,
+    srcs: [
+        "android/system/suspend/ISuspendControlService.aidl",
+        "android/system/suspend/ISuspendCallback.aidl",
+        "android/system/suspend/IWakelockCallback.aidl",
+    ],
+    backend: {
+        ndk: {
+            apex_available: [
+                "//apex_available:platform",
+                "com.android.bt",
+            ],
+            min_sdk_version: "30",
+        },
+        java: {
+            enabled: false,
+        },
+    },
+    versions: ["1"],
+}
+
+aidl_interface {
+    name: "android.system.suspend",
+    vendor_available: true,
+    stability: "vintf",
+    srcs: [
+        "android/system/suspend/ISystemSuspend.aidl",
+        "android/system/suspend/IWakeLock.aidl",
+        "android/system/suspend/WakeLockType.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            apex_available: [
+                "//apex_available:platform",
+                "com.android.bt",
+                "com.android.nfcservices",
+            ],
+            min_sdk_version: "30",
+        },
+        rust: {
+            apex_available: [
+                "//apex_available:platform",
+                "com.android.uwb",
+            ],
+            min_sdk_version: "33",
+        },
+    },
+    frozen: true,
+    versions_with_info: [
+        {
+            version: "1",
+            imports: [],
+        },
+    ],
+
+}

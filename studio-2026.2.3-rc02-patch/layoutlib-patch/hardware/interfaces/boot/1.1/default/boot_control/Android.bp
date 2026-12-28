@@ -1,0 +1,19 @@
+package {
+    default_applicable_licenses: ["hardware_interfaces_license"],
+}
+
+cc_defaults {
+    name: "libboot_control_defaults",
+    relative_install_path: "hw",
+    cflags: [
+        "-D_FILE_OFFSET_BITS=64",
+        "-Werror",
+        "-Wall",
+        "-Wextra",
+    ],
+    shared_libs: ["liblog"],
+    static_libs: [
+        "libbootloader_message",
+        "libfstab",
+    ],
+}

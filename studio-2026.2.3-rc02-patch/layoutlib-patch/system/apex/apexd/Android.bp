@@ -1,0 +1,54 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+aidl_interface {
+    name: "apex_aidl_interface",
+    unstable: true,
+    srcs: [
+        "aidl/android/apex/ApexInfo.aidl",
+        "aidl/android/apex/ApexInfoList.aidl",
+        "aidl/android/apex/ApexSessionInfo.aidl",
+        "aidl/android/apex/ApexSessionParams.aidl",
+        "aidl/android/apex/CompressedApexInfo.aidl",
+        "aidl/android/apex/CompressedApexInfoList.aidl",
+        "aidl/android/apex/IApexService.aidl",
+    ],
+    local_include_dir: "aidl",
+    backend: {
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: false,
+        },
+    },
+}
+
+xsd_config {
+    name: "apex-info-list-tinyxml",
+    srcs: ["ApexInfoList.xsd"],
+    package_name: "com.android.apex",
+    api_dir: "apex-info-list-api",
+    gen_writer: true,
+    tinyxml: true,
+    root_elements: ["apex-info-list"],
+}
+
+aconfig_declarations {
+    name: "apexd_flags",
+    package: "com.android.apex.flags",
+    srcs: ["apexd.aconfig"],
+    container: "system",
+}
+
+cc_aconfig_library {
+    name: "libapexd_flags",
+    aconfig_declarations: "apexd_flags",
+    mode: "force-read-only",
+    ramdisk_available: true,
+    recovery_available: true,
+}

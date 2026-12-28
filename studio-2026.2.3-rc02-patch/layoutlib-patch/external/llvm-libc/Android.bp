@@ -1,0 +1,138 @@
+// Use this command to manually trigger a run if you don't want to wait a week:
+// $ /google/bin/releases/copybara/public/copybara/copybara service trigger /google/src/head/depot/google3/wireless/android/android_native_team/copy.bara.sky default
+// (See go/copybara-service-commands#trigger for more.)
+
+cc_defaults {
+    name: "llvmlibc_defaults",
+    defaults: [
+        // b/379681564: Bionic's dependencies all must support linux-bionic,
+        // which is not an enabled target by default.
+        "linux_bionic_supported",
+    ],
+    cppflags: [
+        // Necessary to build.
+        "-DLIBC_NAMESPACE=llvmlibc",
+
+        // Necessary for non-namespaced exports.
+        "-DLIBC_COPT_PUBLIC_PACKAGING",
+        // ...which then makes this necessary to keep using bionic's errno.
+        "-DLIBC_ERRNO_MODE=LIBC_ERRNO_MODE_SYSTEM_INLINE",
+    ],
+}
+
+cc_library_static {
+    name: "llvmlibc",
+    defaults: ["llvmlibc_defaults"],
+    visibility: [
+        "//bionic/libc",
+    ],
+    include_dirs: [
+        "external/llvm-libc",
+    ],
+    srcs: [
+        "src/__support/CPP/new.cpp",
+
+        "src/search/hcreate.cpp",
+        "src/search/hcreate_r.cpp",
+        "src/search/hdestroy.cpp",
+        "src/search/hdestroy_r.cpp",
+        "src/search/hsearch/global.cpp",
+        "src/search/hsearch.cpp",
+        "src/search/hsearch_r.cpp",
+        "src/search/insque.cpp",
+        "src/search/lfind.cpp",
+        "src/search/lsearch.cpp",
+        "src/search/remque.cpp",
+        "src/stdlib/bsearch.cpp",
+        "src/stdlib/qsort.cpp",
+        "src/stdlib/qsort_r.cpp",
+        "src/wchar/wcpcpy.cpp",
+        "src/wchar/wcpncpy.cpp",
+        "src/wchar/wcscat.cpp",
+        "src/wchar/wcschr.cpp",
+        "src/wchar/wcscmp.cpp",
+        "src/wchar/wcscpy.cpp",
+        "src/wchar/wcscspn.cpp",
+        "src/wchar/wcslcat.cpp",
+        "src/wchar/wcslcpy.cpp",
+        "src/wchar/wcsncat.cpp",
+        "src/wchar/wcsncmp.cpp",
+        "src/wchar/wcsncpy.cpp",
+        "src/wchar/wcsnlen.cpp",
+        "src/wchar/wcspbrk.cpp",
+        "src/wchar/wcsrchr.cpp",
+        "src/wchar/wcsspn.cpp",
+        "src/wchar/wcsstr.cpp",
+        "src/wchar/wcstok.cpp",
+        "src/wchar/wmemcmp.cpp",
+    ],
+    cppflags: [
+        // See https://github.com/llvm/llvm-project/pull/116686.
+        "-DLLVM_LIBC_FUNCTION_ATTR=__attribute__((visibility(\"default\")))",
+    ],
+    // No C++ runtime.
+    stl: "none",
+    // No crt_begin and crt_end.
+    nocrt: true,
+    // Needs to be unset from the default value in order to avoid creating a
+    // cyclic dependency between llvm-libc and bionic's libc.
+    system_shared_libs: [],
+
+    // Bionic's libc's dependencies must have these set, or the build will fail
+    // due to missing a "ramdisk", "vendor_ramdisk", and "recovery" variants.
+    native_bridge_supported: true,
+    ramdisk_available: true,
+    recovery_available: true,
+    vendor_ramdisk_available: true,
+
+    // Bionic's dependencies must also set this.
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.runtime",
+    ],
+
+    // When llvm-libc includes <stdlib.h>, use bionic's headers for these.
+    header_libs: ["libc_headers"],
+
+    // Unoptimized fallback routines for the "best effort" architectures
+    // that we're not actively working on improving. Even so, we'd like to
+    // remove all of these.
+    // If nothing else, it's usually better to write a trivial C implementation
+    // written in terms of other memory/string functions that _do_ have an
+    // optimized implementation for the architecture.
+    arch: {
+        arm: {
+            srcs: [
+                // TODO: replace these with something better.
+                "src/string/memchr.cpp",
+                "src/string/memrchr.cpp",
+                "src/string/strchr.cpp",
+                "src/string/strchrnul.cpp",
+                "src/string/strncmp.cpp",
+                "src/string/strnlen.cpp",
+                "src/string/strrchr.cpp",
+                "src/wchar/wcslen.cpp",
+            ],
+        },
+        riscv64: {
+            srcs: [
+                // TODO: replace these with something better.
+                "src/string/memrchr.cpp",
+                "src/wchar/wcslen.cpp",
+            ],
+        },
+        x86: {
+            srcs: [
+                // TODO: replace these with something better.
+                "src/string/memchr.cpp",
+                "src/string/memrchr.cpp",
+                "src/string/strchr.cpp",
+                "src/string/strchrnul.cpp",
+                "src/string/strnlen.cpp",
+                "src/string/strrchr.cpp",
+                "src/wchar/wcslen.cpp",
+            ],
+        },
+    },
+}
+

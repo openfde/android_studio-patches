@@ -1,0 +1,316 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+cc_defaults {
+    name: "debuggerd_defaults",
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-gcc-compat",
+        "-Wno-unused-argument",
+        "-Wno-unused-function",
+        "-Wno-nullability-completeness",
+        "-Wno-reorder-init-list",
+        "-Os",
+        "-fno-finite-loops",
+        "-DANDROID_DEBUGGABLE=0",
+        "-DANDROID_DISABLE_TLS_FOR_LINKER=1",
+    ] + select(release_flag("RELEASE_DEPRECATE_RUNTIME_APEX"), {
+        true: ["-DRELEASE_DEPRECATE_RUNTIME_APEX"],
+        default: [],
+    }),
+
+    local_include_dirs: ["include"],
+    product_variables: {
+        debuggable: {
+            cflags: [
+                "-UANDROID_DEBUGGABLE",
+                "-DANDROID_DEBUGGABLE=1",
+            ],
+        },
+    },
+}
+
+cc_library_headers {
+    name: "libdebuggerd_common_headers",
+    export_include_dirs: ["common/include"],
+    recovery_available: true,
+    vendor_ramdisk_available: true,
+    apex_available: [
+        "com.android.runtime",
+        "com.android.virt",
+        "//apex_available:platform",
+    ],
+}
+
+cc_library_shared {
+    name: "libtombstoned_client",
+    defaults: ["debuggerd_defaults"],
+    srcs: [
+        "tombstoned/tombstoned_client.cpp",
+        "util.cpp",
+    ],
+
+    header_libs: ["libdebuggerd_common_headers"],
+
+    static_libs: [
+        "libasync_safe",
+    ],
+
+    shared_libs: [
+        "libbase",
+        "libcutils",
+    ],
+    apex_available: [
+        "com.android.virt",
+        "//apex_available:platform",
+    ],
+
+    export_header_lib_headers: ["libdebuggerd_common_headers"],
+    export_include_dirs: ["tombstoned/include"],
+}
+
+// Utility library to talk to tombstoned and get an output fd.
+cc_library_static {
+    name: "libtombstoned_client_static",
+    defaults: ["debuggerd_defaults"],
+    recovery_available: true,
+    vendor_ramdisk_available: true,
+    srcs: [
+        "tombstoned/tombstoned_client.cpp",
+        "util.cpp",
+    ],
+
+    header_libs: ["libdebuggerd_common_headers"],
+
+    whole_static_libs: [
+        "libasync_safe",
+        "libcutils",
+        "libbase",
+    ],
+
+    export_header_lib_headers: ["libdebuggerd_common_headers"],
+    export_include_dirs: ["tombstoned/include"],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.runtime",
+    ],
+}
+
+// Core implementation, linked into libdebuggerd_handler and the dynamic linker.
+// Implementation with a no-op fallback.
+// Fallback implementation, for use in the Bionic linker only.
+cc_library {
+    name: "libdebuggerd_tombstone_proto_to_text",
+    defaults: ["debuggerd_defaults"],
+    ramdisk_available: true,
+    recovery_available: true,
+    vendor_ramdisk_available: true,
+    host_supported: true,
+
+    local_include_dirs: ["libdebuggerd/include"],
+    export_include_dirs: ["libdebuggerd/include"],
+
+    srcs: [
+        "libdebuggerd/tombstone_proto_to_text.cpp",
+        "libdebuggerd/utility_host.cpp",
+    ],
+
+    static_libs: [
+        "libbase",
+    ],
+
+    whole_static_libs: [
+        "libtombstone_proto",
+        "libprotobuf-cpp-lite-notls-for-linker",
+    ],
+
+    shared_libs: [
+        "liblog",
+    ],
+
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.runtime",
+    ],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+cc_binary {
+    name: "pbtombstone",
+    host_supported: true,
+    defaults: ["debuggerd_defaults"],
+    srcs: [
+        "pbtombstone.cpp",
+        "tombstone_symbolize.cpp",
+    ],
+    static_libs: [
+        "libbase",
+        "libdebuggerd_tombstone_proto_to_text",
+        "liblog",
+        "libprotobuf-cpp-lite-notls-for-linker",
+        "libtombstone_proto",
+    ],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+cc_defaults {
+    name: "tombstoned_defaults",
+    srcs: [
+        "util.cpp",
+        "tombstoned/intercept_manager.cpp",
+        "tombstoned/tombstoned.cpp",
+    ],
+    defaults: ["debuggerd_defaults"],
+
+    header_libs: [
+        "bionic_libc_platform_headers",
+        "libdebuggerd_common_headers",
+    ],
+
+    static_libs: [
+        "libbase",
+        "libcutils",
+        "libevent",
+        "liblog",
+    ],
+}
+
+cc_binary {
+    name: "tombstoned",
+    defaults: ["tombstoned_defaults"],
+    init_rc: ["tombstoned/tombstoned.rc"],
+}
+
+cc_binary {
+    name: "tombstoned.microdroid",
+    defaults: ["tombstoned_defaults"],
+    init_rc: ["tombstoned/tombstoned.microdroid.rc"],
+}
+
+prebuilt_etc {
+    name: "crash_dump.policy",
+    sub_dir: "seccomp_policy",
+    filename_from_src: true,
+    arch: {
+        arm: {
+            src: "seccomp_policy/crash_dump.arm.policy",
+            required: [
+                "crash_dump.policy_other",
+            ],
+        },
+        arm64: {
+            src: "seccomp_policy/crash_dump.arm64.policy",
+            required: [
+                "crash_dump.policy_other",
+            ],
+        },
+        riscv64: {
+            src: "seccomp_policy/crash_dump.riscv64.policy",
+        },
+        x86: {
+            src: "seccomp_policy/crash_dump.x86.policy",
+            required: [
+                "crash_dump.policy_other",
+            ],
+        },
+        x86_64: {
+            src: "seccomp_policy/crash_dump.x86_64.policy",
+            required: [
+                "crash_dump.policy_other",
+            ],
+        },
+    },
+}
+
+prebuilt_etc {
+    name: "crash_dump.no_mmap_mprotect_prctl.policy",
+    sub_dir: "seccomp_policy",
+    filename_from_src: true,
+    arch: {
+        arm: {
+            src: "seccomp_policy/crash_dump.no_mmap_mprotect_prctl.arm.policy",
+            required: [
+                "crash_dump.policy_no_mmap_mprotect_prctl_other",
+            ],
+        },
+        arm64: {
+            src: "seccomp_policy/crash_dump.no_mmap_mprotect_prctl.arm64.policy",
+            required: [
+                "crash_dump.policy_no_mmap_mprotect_prctl_other",
+            ],
+        },
+        riscv64: {
+            src: "seccomp_policy/crash_dump.no_mmap_mprotect_prctl.riscv64.policy",
+        },
+        x86: {
+            src: "seccomp_policy/crash_dump.no_mmap_mprotect_prctl.x86.policy",
+            required: [
+                "crash_dump.policy_no_mmap_mprotect_prctl_other",
+            ],
+        },
+        x86_64: {
+            src: "seccomp_policy/crash_dump.no_mmap_mprotect_prctl.x86_64.policy",
+            required: [
+                "crash_dump.policy_no_mmap_mprotect_prctl_other",
+            ],
+        },
+    },
+}
+
+// This installs the "other" architecture (so 32-bit on 64-bit device).
+prebuilt_etc {
+    name: "crash_dump.policy_other",
+    sub_dir: "seccomp_policy",
+    filename_from_src: true,
+    arch: {
+        arm: {
+            src: "seccomp_policy/crash_dump.arm64.policy",
+        },
+        arm64: {
+            src: "seccomp_policy/crash_dump.arm.policy",
+        },
+        riscv64: {
+            enabled: false,
+        },
+        x86: {
+            src: "seccomp_policy/crash_dump.x86_64.policy",
+        },
+        x86_64: {
+            src: "seccomp_policy/crash_dump.x86.policy",
+        },
+    },
+}
+
+prebuilt_etc {
+    name: "crash_dump.policy_no_mmap_mprotect_prctl_other",
+    sub_dir: "seccomp_policy",
+    filename_from_src: true,
+    arch: {
+        arm: {
+            src: "seccomp_policy/crash_dump.no_mmap_mprotect_prctl.arm64.policy",
+        },
+        arm64: {
+            src: "seccomp_policy/crash_dump.no_mmap_mprotect_prctl.arm.policy",
+        },
+        riscv64: {
+            enabled: false,
+        },
+        x86: {
+            src: "seccomp_policy/crash_dump.no_mmap_mprotect_prctl.x86_64.policy",
+        },
+        x86_64: {
+            src: "seccomp_policy/crash_dump.no_mmap_mprotect_prctl.x86.policy",
+        },
+    },
+}

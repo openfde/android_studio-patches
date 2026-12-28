@@ -1,0 +1,92 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+    default_team: "trendy_team_android_core_experiments",
+}
+
+rust_defaults {
+    name: "aconfig.defaults",
+    edition: "2021",
+    clippy_lints: "android",
+    lints: "android",
+    crate_root: "src/main.rs",
+    srcs: [
+        ":finalized_flags_record.json",
+        "templates/*.template",
+
+    ],
+    rustlibs: [
+        "libaconfig_protos",
+        "libanyhow",
+        "libclap",
+        "libitertools",
+        "liblazy_static",
+        "libprotobuf",
+        "libserde",
+        "libserde_json",
+        "libtinytemplate",
+        "libconvert_finalized_flags",
+        "libwalkdir",
+    ],
+    cfgs: select(release_flag("RELEASE_ACONFIG_FINGERPRINT_RUST"), {
+        true: ["enable_fingerprint_rust"],
+        default: [],
+    }) +
+        select(release_flag("RELEASE_ACONFIG_FINGERPRINT_CPP"), {
+            true: ["enable_fingerprint_cpp"],
+            default: [],
+        }) +
+        select(release_flag("RELEASE_JARJAR_FLAGS_IN_FRAMEWORK"), {
+            true: ["enable_jarjar_flags_in_framwork"],
+            default: [],
+        }) +
+        select(release_flag("RELEASE_ACONFIG_OPTIMIZE_READ_ONLY_JAVA"), {
+            true: ["optimize_read_only_java"],
+            default: [],
+        }) +
+        select(release_flag("RELEASE_ACONFIG_PARSE_V4"), {
+            true: ["enable_parse_v4"],
+            default: [],
+        }) +
+        select(release_flag("RELEASE_ACONFIG_DEFAULT_ALLOW_JAVA_IMPL_INTERFACE_REMOVAL"), {
+            true: ["default_allow_java_impl_interface_removal"],
+            default: [],
+        }) +
+        select(release_flag("RELEASE_ACONFIG_ENABLE_INT_FLAG"), {
+            true: ["enable_int_flag"],
+            default: [],
+        }),
+    features: select(release_flag("RELEASE_ACONFIG_DEFAULT_EXPORTED_READS_TO_DISABLED"), {
+        true: ["default_exported_reads_to_disabled"],
+        default: [],
+    }) +
+        select(release_flag("RELEASE_ACONFIG_GENERATE_CHECKS_SDK_ANNOTATION"), {
+            true: ["generate_checks_sdk_annotation"],
+            default: [],
+        }),
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+rust_binary_host {
+    name: "aconfig",
+    defaults: ["aconfig.defaults"],
+    rustlibs: [
+        "libaconfig_storage_file",
+    ],
+    target: {
+        windows: {
+            enabled: false,
+        },
+        android: {
+            enabled: false,
+        },
+    },
+}
+filegroup {
+    name: "mainline_beta_namespace_config.json",
+    // TODO: Read release_flag instead.
+    srcs: ["config/mainline_beta_namespaces.json"],
+}

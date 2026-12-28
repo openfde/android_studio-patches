@@ -1,0 +1,1232 @@
+// Copyright (C) 2023 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Aconfig declarations and libraries for the core framework
+// Default flags for java_aconfig_libraries that go into framework-minus-apex
+// These libraries will not work standalone
+// ART
+// ICU
+// Camera
+// UiLatencyStats
+// Core Libraries / libcore
+// See b/368409430 - This is for libcore flags to be generated with
+// force-read-only mode, so access to the flags does not involve I/O,
+// which could break Isolated Processes with I/O permission disabled.
+// The issue will be addressed once new Aconfig storage API is landed
+// and the readonly version will be removed.
+aconfig_declarations {
+    name: "libcore-readonly-aconfig-flags",
+    package: "com.android.libcore.readonly",
+    container: "system",
+    srcs: ["libcore-readonly.aconfig"],
+}
+
+// Core Libraries / libcore
+// Conscrypt
+// Conscrypt - Networksecurity
+// Telecom
+// Telephony
+cc_aconfig_library {
+    name: "telephony_flags_c_lib",
+    aconfig_declarations: "telephony_flags",
+}
+
+// Timezone
+aconfig_declarations {
+    name: "timezone_flags",
+    package: "android.timezone.flags",
+    container: "system",
+    srcs: ["core/java/android/timezone/flags/flags.aconfig"],
+}
+
+// Window
+aconfig_declarations {
+    name: "com.android.window.flags.window-aconfig",
+    exportable: true,
+    package: "com.android.window.flags",
+    container: "system",
+    srcs: ["core/java/android/window/flags/*.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "com.android.window.flags.window-aconfig_flags_c_lib",
+    aconfig_declarations: "com.android.window.flags.window-aconfig",
+    host_supported: true,
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+// DeviceStateManager
+aconfig_declarations {
+    name: "android.hardware.devicestate.feature.flags-aconfig",
+    exportable: true,
+    package: "android.hardware.devicestate.feature.flags",
+    container: "system",
+    srcs: ["core/java/android/hardware/devicestate/feature/*.aconfig"],
+}
+
+// Input
+aconfig_declarations {
+    name: "com.android.hardware.input.input-aconfig",
+    exportable: true,
+    package: "com.android.hardware.input",
+    container: "system",
+    srcs: ["core/java/android/hardware/input/*.aconfig"],
+}
+
+rust_aconfig_library {
+    name: "libandroid_hardware_input_flags_rust",
+    crate_name: "android_hardware_input_flags",
+    aconfig_declarations: "com.android.hardware.input.input-aconfig",
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+aconfig_declarations {
+    name: "com.android.internal.widget.flags-aconfig",
+    package: "com.android.internal.widget.flags",
+    container: "system",
+    srcs: ["core/java/com/android/internal/widget/*.aconfig"],
+}
+
+// Text
+aconfig_declarations {
+    name: "com.android.text.flags-aconfig",
+    package: "com.android.text.flags",
+    container: "system",
+    srcs: ["core/java/android/text/flags/*.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "aconfig_text_flags_c_lib",
+    host_supported: true,
+    aconfig_declarations: "com.android.text.flags-aconfig",
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+rust_aconfig_library {
+    name: "libandroid_text_flags_rust",
+    crate_name: "android_text_flags",
+    aconfig_declarations: "com.android.text.flags-aconfig",
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// Location
+aconfig_declarations {
+    name: "android.location.flags-aconfig",
+    package: "android.location.flags",
+    container: "system",
+    exportable: true,
+    srcs: [
+        "location/java/android/location/flags/*.aconfig",
+    ],
+}
+
+cc_aconfig_library {
+    name: "android_location_flags_c_lib",
+    vendor_available: true,
+    aconfig_declarations: "android.location.flags-aconfig",
+}
+
+// NFC
+aconfig_declarations {
+    name: "android.nfc.flags-aconfig",
+    package: "android.nfc",
+    container: "system",
+    exportable: true,
+    srcs: ["nfc-non-updatable/flags/*.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "android_nfc_flags_aconfig_c_lib",
+    vendor_available: true,
+    aconfig_declarations: "android.nfc.flags-aconfig",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.nfcservices",
+        "nfc_nci.st21nfc.default",
+    ],
+}
+
+// Security
+aconfig_declarations {
+    name: "android.security.flags-aconfig",
+    package: "android.security",
+    exportable: true,
+    container: "system",
+    srcs: [
+        "core/java/android/security/flags.aconfig",
+        "core/java/android/security/keychain_flags.aconfig",
+        "core/java/android/security/responsible_apis_flags.aconfig",
+    ] + select(release_flag("RELEASE_CONSCRYPT_NSC"), {
+        true: [
+            "core/java/android/security/conscrypt_nsc_on.aconfig",
+        ],
+        default: [
+            "core/java/android/security/conscrypt_nsc_off.aconfig",
+        ],
+    }),
+}
+
+aconfig_declarations {
+    name: "android.security.identity.flags-aconfig",
+    package: "android.security.identity",
+    container: "system",
+    exportable: true,
+    srcs: ["identity/identity.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "android_security_flags_aconfig_c_lib",
+    aconfig_declarations: "android.security.flags-aconfig",
+}
+
+// UsageStats
+aconfig_declarations {
+    name: "android.app.usage.flags-aconfig",
+    package: "android.app.usage",
+    container: "system",
+    srcs: ["core/java/android/app/usage/*.aconfig"],
+}
+
+// OS
+aconfig_declarations {
+    name: "android.os.flags-aconfig",
+    package: "android.os",
+    exportable: true,
+    container: "system",
+    srcs: ["core/java/android/os/*.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "android.os.flags-aconfig-cc",
+    aconfig_declarations: "android.os.flags-aconfig",
+}
+
+cc_aconfig_library {
+    name: "android.os.flags-aconfig-cc-host",
+    aconfig_declarations: "android.os.flags-aconfig",
+    host_supported: true,
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+// OS Internal
+aconfig_declarations {
+    name: "com.android.internal.os.flags-aconfig",
+    package: "com.android.internal.os",
+    container: "system",
+    srcs: ["core/java/com/android/internal/os/flags.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "com.android.internal.os_flags_c_lib",
+    aconfig_declarations: "com.android.internal.os.flags-aconfig",
+    host_supported: true,
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+// VirtualDeviceManager
+cc_aconfig_library {
+    name: "android.companion.virtualdevice.flags-aconfig-cc",
+    aconfig_declarations: "android.companion.virtualdevice.flags-aconfig",
+    host_supported: true,
+    mode: "test",
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+aconfig_declarations {
+    name: "android.companion.virtualdevice.flags-aconfig",
+    package: "android.companion.virtualdevice.flags",
+    container: "system",
+    exportable: true,
+    srcs: [
+        "core/java/android/companion/virtual/flags/flags.aconfig",
+        "core/java/android/companion/virtual/flags/launched_flags.aconfig",
+    ],
+}
+
+aconfig_declarations {
+    name: "android.companion.virtual.flags-aconfig",
+    package: "android.companion.virtual.flags",
+    container: "system",
+    srcs: ["core/java/android/companion/virtual/flags/deprecated_flags_do_not_edit.aconfig"],
+}
+
+// InputMethod
+aconfig_declarations {
+    name: "android.view.inputmethod.flags-aconfig",
+    package: "android.view.inputmethod",
+    container: "system",
+    srcs: ["core/java/android/view/inputmethod/flags.aconfig"],
+}
+
+// Multisensory
+aconfig_declarations {
+    name: "android.os.multisensory.flags-aconfig",
+    package: "android.os.multisensory",
+    container: "system",
+    srcs: ["core/java/android/os/multisensory/*.aconfig"],
+}
+
+// Vibrator
+aconfig_declarations {
+    name: "android.os.vibrator.flags-aconfig",
+    package: "android.os.vibrator",
+    container: "system",
+    srcs: ["core/java/android/os/vibrator/*.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "android.os.vibrator.flags-aconfig-cc",
+    aconfig_declarations: "android.os.vibrator.flags-aconfig",
+    host_supported: true,
+    vendor_available: true,
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+// View
+aconfig_declarations {
+    name: "android.view.flags-aconfig",
+    package: "android.view.flags",
+    exportable: true,
+    container: "system",
+    srcs: ["core/java/android/view/flags/*.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "aconfig_view_flags_c_lib",
+    aconfig_declarations: "android.view.flags-aconfig",
+}
+
+// View.accessibility
+aconfig_declarations {
+    name: "android.view.accessibility.flags-aconfig",
+    package: "android.view.accessibility",
+    container: "system",
+    srcs: ["core/java/android/view/accessibility/flags/*.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "aconfig_view_accessibility_flags_c_lib",
+    host_supported: true,
+    aconfig_declarations: "android.view.accessibility.flags-aconfig",
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+// Hardware
+aconfig_declarations {
+    name: "android.hardware.flags-aconfig",
+    exportable: true,
+    package: "android.hardware.flags",
+    container: "system",
+    srcs: ["core/java/android/hardware/flags/*.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "aconfig_hardware_flags_c_lib",
+    host_supported: true,
+    aconfig_declarations: "android.hardware.flags-aconfig",
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+// Widget
+aconfig_declarations {
+    name: "android.widget.flags-aconfig",
+    package: "android.widget.flags",
+    container: "system",
+    srcs: ["core/java/android/widget/flags/*.aconfig"],
+}
+
+rust_aconfig_library {
+    name: "libandroid_security_flags_rust",
+    crate_name: "android_security_flags",
+    aconfig_declarations: "android.security.flags-aconfig",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.compos",
+        "com.android.virt",
+    ],
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// Package Manager
+aconfig_declarations {
+    name: "android.content.pm.flags-aconfig",
+    package: "android.content.pm",
+    container: "system",
+    exportable: true,
+    srcs: ["core/java/android/content/pm/flags.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "android.content.pm.flags-aconfig-cc",
+    aconfig_declarations: "android.content.pm.flags-aconfig",
+    min_sdk_version: "30",
+}
+
+// Resources
+aconfig_declarations {
+    name: "android.content.res.flags-aconfig",
+    package: "android.content.res",
+    container: "system",
+    srcs: ["core/java/android/content/res/*.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "android.content.res.flags-aconfig-cc",
+    aconfig_declarations: "android.content.res.flags-aconfig",
+}
+
+cc_aconfig_library {
+    name: "android.content.res.flags-aconfig-cc-host",
+    aconfig_declarations: "android.content.res.flags-aconfig",
+    host_supported: true,
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+cc_aconfig_library {
+    name: "android.content.res.flags-aconfig-cc-host-ro",
+    aconfig_declarations: "android.content.res.flags-aconfig",
+    mode: "force-read-only",
+    host_supported: true,
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+    min_sdk_version: "apex_inherit",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.webapp",
+    ],
+}
+
+// Media BetterTogether
+aconfig_declarations {
+    name: "com.android.media.flags.bettertogether-aconfig",
+    package: "com.android.media.flags",
+    container: "system",
+    srcs: ["media/java/android/media/flags/media_better_together.aconfig"],
+}
+
+// Media Editing
+aconfig_declarations {
+    name: "com.android.media.flags.editing-aconfig",
+    exportable: true,
+    package: "com.android.media.editing.flags",
+    container: "system",
+    srcs: [
+        "media/java/android/media/flags/editing.aconfig",
+    ],
+}
+
+cc_aconfig_library {
+    name: "com.android.media.flags.editing-aconfig-cc",
+    aconfig_declarations: "com.android.media.flags.editing-aconfig",
+}
+
+// MediaSession
+aconfig_declarations {
+    name: "com.android.media.flags.mediasession-aconfig",
+    exportable: true,
+    package: "com.android.media.mediasession.flags",
+    container: "system",
+    srcs: [
+        "media/java/android/media/flags/mediasession.aconfig",
+    ],
+}
+
+// MediaProjection
+aconfig_declarations {
+    name: "com.android.media.flags.projection-aconfig",
+    package: "com.android.media.projection.flags",
+    container: "system",
+    srcs: [
+        "media/java/android/media/flags/projection.aconfig",
+    ],
+}
+
+// MediaDrm
+aconfig_declarations {
+    name: "com.android.media.mediadrm.flags-aconfig",
+    package: "com.android.media.mediadrm.flags",
+    container: "system",
+    srcs: ["media/java/android/media/flags/mediadrm.aconfig"],
+}
+
+// Media TV
+aconfig_declarations {
+    name: "android.media.tv.flags-aconfig",
+    exportable: true,
+    package: "android.media.tv.flags",
+    container: "system",
+    srcs: ["media/java/android/media/tv/flags/*.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "android.media.tv.flags-aconfig-cc",
+    aconfig_declarations: "android.media.tv.flags-aconfig",
+}
+
+// Permissions
+aconfig_declarations {
+    name: "android.permission.flags-aconfig",
+    container: "system",
+    package: "android.permission.flags",
+    exportable: true,
+    srcs: ["core/java/android/permission/flags.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "android.permission.flags-aconfig-cc",
+    aconfig_declarations: "android.permission.flags-aconfig",
+    host_supported: true,
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+// SQLite
+aconfig_declarations {
+    name: "android.database.sqlite-aconfig",
+    package: "android.database.sqlite",
+    container: "system",
+    srcs: ["core/java/android/database/sqlite/*.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "android.database.sqlite-aconfig-cc",
+    aconfig_declarations: "android.database.sqlite-aconfig",
+    host_supported: true,
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+// Biometrics
+aconfig_declarations {
+    name: "android.hardware.biometrics.flags-aconfig",
+    exportable: true,
+    package: "android.hardware.biometrics",
+    container: "system",
+    srcs: ["core/java/android/hardware/biometrics/flags.aconfig"],
+}
+
+// Adaptive Performance
+// Graphics
+// Display
+cc_aconfig_library {
+    name: "android.server.display.flags-aconfig-cc",
+    host_supported: true,
+    aconfig_declarations: "display_flags",
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+// Platform Compat
+aconfig_declarations {
+    name: "android.service.compat.flags-aconfig",
+    package: "com.android.server.compat",
+    container: "system",
+    srcs: [
+        "services/core/java/com/android/server/compat/*.aconfig",
+    ],
+}
+
+// Multi user
+aconfig_declarations {
+    name: "android.multiuser.flags-aconfig",
+    exportable: true,
+    package: "android.multiuser",
+    container: "system",
+    srcs: ["core/java/android/content/pm/multiuser.aconfig"],
+}
+
+// XR
+aconfig_declarations {
+    name: "android.xr.flags-aconfig",
+    container: "system",
+    exportable: true,
+    package: "android.xr",
+    srcs: ["core/java/android/content/pm/xr.aconfig"],
+}
+
+// XR - Glasses
+aconfig_declarations {
+    name: "com.android.microxr.flags-aconfig",
+    container: "system",
+    package: "com.android.microxr",
+    srcs: ["core/java/android/content/pm/glasses.aconfig"],
+}
+
+// android.app
+aconfig_declarations {
+    name: "android.app.flags-aconfig",
+    package: "android.app",
+    container: "system",
+    exportable: true,
+    // Alarm flags are defined with AlarmManagerService in the jobscheduler APEX,
+    // but belong to the 'android.app' package.
+    srcs: [
+        "core/java/android/app/*.aconfig",
+        "apex/jobscheduler/framework/aconfig/alarm.aconfig",
+    ],
+}
+
+// Broadcast Radio
+aconfig_declarations {
+    name: "android.hardware.radio.flags-aconfig",
+    exportable: true,
+    package: "android.hardware.radio",
+    container: "system",
+    srcs: ["core/java/android/hardware/radio/*.aconfig"],
+}
+
+// Credential Manager
+aconfig_declarations {
+    name: "android.credentials.flags-aconfig",
+    package: "android.credentials.flags",
+    container: "system",
+    srcs: ["core/java/android/credentials/flags.aconfig"],
+    exportable: true,
+}
+
+// Content Protection
+aconfig_declarations {
+    name: "android.view.contentprotection.flags-aconfig",
+    exportable: true,
+    package: "android.view.contentprotection.flags",
+    container: "system",
+    srcs: ["core/java/android/view/contentprotection/flags/*.aconfig"],
+}
+
+// Content Restriction
+aconfig_declarations {
+    name: "android.app.contentrestriction.flags-aconfig",
+    exportable: true,
+    package: "android.app.contentrestriction.flags",
+    container: "system",
+    srcs: ["core/java/android/app/contentrestriction/flags.aconfig"],
+}
+
+// Contextual Search system service
+aconfig_declarations {
+    name: "com.android.server.contextualsearch.flags-aconfig",
+    package: "com.android.server.contextualsearch.flags",
+    container: "system",
+    srcs: ["services/contextualsearch/flags/flags.aconfig"],
+}
+
+// Ligths service
+// Voice Interaction System Service
+aconfig_declarations {
+    name: "com.android.server.voiceinteraction.flags-aconfig",
+    package: "com.android.server.voiceinteraction.flags",
+    container: "system",
+    srcs: ["services/voiceinteraction/flags/flags.aconfig"],
+}
+
+// Server Services Flags
+aconfig_declarations {
+    name: "com.android.server.flags.services-aconfig",
+    package: "com.android.server.flags",
+    container: "system",
+    srcs: ["services/core/java/com/android/server/flags/*.aconfig"],
+}
+
+// App prediction
+aconfig_declarations {
+    name: "android.service.appprediction.flags-aconfig",
+    exportable: true,
+    package: "android.service.appprediction.flags",
+    container: "system",
+    srcs: ["core/java/android/service/appprediction/flags/*.aconfig"],
+}
+
+// Controls
+aconfig_declarations {
+    name: "android.service.controls.flags-aconfig",
+    exportable: true,
+    package: "android.service.controls.flags",
+    container: "system",
+    srcs: ["core/java/android/service/controls/flags/*.aconfig"],
+}
+
+// Voice
+aconfig_declarations {
+    name: "android.service.voice.flags-aconfig",
+    exportable: true,
+    package: "android.service.voice.flags",
+    container: "system",
+    srcs: ["core/java/android/service/voice/flags/*.aconfig"],
+}
+
+// Autofill
+aconfig_declarations {
+    name: "android.service.autofill.flags-aconfig",
+    package: "android.service.autofill",
+    container: "system",
+    srcs: [
+        "services/autofill/bugfixes.aconfig",
+        "services/autofill/features.aconfig",
+    ],
+}
+
+// Companion
+aconfig_declarations {
+    name: "android.companion.flags-aconfig",
+    exportable: true,
+    package: "android.companion",
+    container: "system",
+    srcs: ["core/java/android/companion/*.aconfig"],
+}
+
+// Networking
+aconfig_declarations {
+    name: "android.net.platform.flags-aconfig",
+    exportable: true,
+    package: "android.net.platform.flags",
+    container: "system",
+    srcs: ["core/java/android/net/flags.aconfig"],
+    visibility: [":__subpackages__"],
+}
+
+// User Recovery
+aconfig_declarations {
+    name: "android.app.lskfreset.flags-aconfig",
+    exportable: true,
+    package: "android.app.lskfreset.flags",
+    container: "system",
+    srcs: ["core/java/android/app/lskfreset/flags/flags.aconfig"],
+}
+
+// Thread network
+aconfig_declarations {
+    name: "com.android.net.thread.platform.flags-aconfig",
+    exportable: true,
+    package: "com.android.net.thread.platform.flags",
+    container: "system",
+    srcs: ["core/java/android/net/thread/flags.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "android.net.platform.flags-aconfig-cc",
+    aconfig_declarations: "android.net.platform.flags-aconfig",
+}
+
+// DevicePolicy
+aconfig_declarations {
+    name: "device_policy_aconfig_flags",
+    exportable: true,
+    package: "android.app.admin.flags",
+    container: "system",
+    srcs: [
+        "core/java/android/app/admin/flags/flags.aconfig",
+    ],
+}
+
+cc_aconfig_library {
+    name: "device_policy_aconfig_flags_c_lib",
+    aconfig_declarations: "device_policy_aconfig_flags",
+}
+
+// Chooser / "Sharesheet"
+aconfig_declarations {
+    name: "android.service.chooser.flags-aconfig",
+    exportable: true,
+    package: "android.service.chooser",
+    container: "system",
+    srcs: ["core/java/android/service/chooser/flags.aconfig"],
+}
+
+// JobScheduler
+aconfig_declarations {
+    name: "framework-jobscheduler-job.flags-aconfig",
+    package: "android.app.job",
+    container: "system",
+    exportable: true,
+    srcs: ["apex/jobscheduler/framework/aconfig/job.aconfig"],
+}
+
+// Dreams
+aconfig_declarations {
+    name: "android.service.dreams.flags-aconfig",
+    package: "android.service.dreams",
+    container: "system",
+    srcs: ["core/java/android/service/dreams/flags.aconfig"],
+}
+
+// Notifications
+aconfig_declarations {
+    name: "android.service.notification.flags-aconfig",
+    package: "android.service.notification",
+    exportable: true,
+    container: "system",
+    srcs: ["core/java/android/service/notification/flags.aconfig"],
+}
+
+// Personal Context
+aconfig_declarations {
+    name: "android.service.personalcontext.flags-aconfig",
+    package: "android.service.personalcontext",
+    container: "system",
+    srcs: ["core/java/android/service/personalcontext/flags.aconfig"],
+}
+
+// Quick Settings
+aconfig_declarations {
+    name: "android.service.quicksettings.flags-aconfig",
+    package: "android.service.quicksettings",
+    exportable: true,
+    container: "system",
+    srcs: ["core/java/android/service/quicksettings/flags.aconfig"],
+}
+
+// Contextual Search
+aconfig_declarations {
+    name: "android.app.contextualsearch.flags-aconfig",
+    package: "android.app.contextualsearch.flags",
+    container: "system",
+    srcs: ["core/java/android/app/contextualsearch/flags.aconfig"],
+}
+
+// Assist
+aconfig_declarations {
+    name: "android.app.assist.flags-aconfig",
+    package: "android.app.assist.flags",
+    container: "system",
+    srcs: ["core/java/android/app/assist/flags.aconfig"],
+}
+
+// Search
+aconfig_declarations {
+    name: "android.app.search.flags-aconfig",
+    exportable: true,
+    package: "android.app.search.flags",
+    container: "system",
+    srcs: ["core/java/android/app/search/flags.aconfig"],
+}
+
+// Smartspace
+aconfig_declarations {
+    name: "android.app.smartspace.flags-aconfig",
+    exportable: true,
+    package: "android.app.smartspace.flags",
+    container: "system",
+    srcs: ["core/java/android/app/smartspace/flags.aconfig"],
+}
+
+// Supervision
+aconfig_declarations {
+    name: "android.app.supervision.flags-aconfig",
+    exportable: true,
+    package: "android.app.supervision.flags",
+    container: "system",
+    srcs: ["core/java/android/app/supervision/flags.aconfig"],
+}
+
+// SurfaceFlinger
+// Content Capture
+aconfig_declarations {
+    name: "android.view.contentcapture.flags-aconfig",
+    exportable: true,
+    package: "android.view.contentcapture.flags",
+    container: "system",
+    srcs: ["core/java/android/view/contentcapture/flags/*.aconfig"],
+}
+
+// USB
+aconfig_declarations {
+    name: "android.hardware.usb.flags-aconfig",
+    exportable: true,
+    package: "android.hardware.usb.flags",
+    container: "system",
+    srcs: ["core/java/android/hardware/usb/flags/*.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "android.hardware.usb.flags-aconfig-cc-lib",
+    aconfig_declarations: "android.hardware.usb.flags-aconfig",
+    vendor_available: true,
+}
+
+// WindowingTools
+aconfig_declarations {
+    name: "android.tracing.flags-aconfig",
+    package: "android.tracing",
+    container: "system",
+    srcs: ["core/java/android/tracing/flags.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "android.tracing.flags_c_lib",
+    aconfig_declarations: "android.tracing.flags-aconfig",
+}
+
+// App Widgets
+aconfig_declarations {
+    name: "android.appwidget.flags-aconfig",
+    package: "android.appwidget.flags",
+    container: "system",
+    srcs: ["core/java/android/appwidget/flags.aconfig"],
+}
+
+// WebView
+aconfig_declarations {
+    name: "android.webkit.flags-aconfig",
+    package: "android.webkit",
+    container: "system",
+    srcs: [
+        "core/java/android/webkit/*.aconfig",
+        "services/core/java/com/android/server/webkit/*.aconfig",
+    ],
+}
+
+// Provider
+aconfig_declarations {
+    name: "android.provider.flags-aconfig",
+    exportable: true,
+    package: "android.provider",
+    container: "system",
+    srcs: ["core/java/android/provider/*.aconfig"],
+}
+
+// ContextHub
+// Speech
+aconfig_declarations {
+    name: "android.speech.flags-aconfig",
+    exportable: true,
+    package: "android.speech.flags",
+    container: "system",
+    srcs: ["core/java/android/speech/flags/*.aconfig"],
+}
+
+// Power
+// Content
+aconfig_declarations {
+    name: "android.content.flags-aconfig",
+    exportable: true,
+    package: "android.content.flags",
+    container: "system",
+    srcs: ["core/java/android/content/flags/flags.aconfig"],
+}
+
+// AppFunctions
+aconfig_declarations {
+    name: "android.app.appfunctions.flags-aconfig",
+    exportable: true,
+    package: "android.app.appfunctions.flags",
+    container: "system",
+    srcs: ["core/java/android/app/appfunctions/flags/flags.aconfig"],
+}
+
+// CrashRecovery Module
+aconfig_declarations {
+    name: "android.crashrecovery.flags-aconfig",
+    exportable: true,
+    package: "android.crashrecovery.flags",
+    container: "system",
+    srcs: ["packages/CrashRecovery/aconfig/flags.aconfig"],
+}
+
+// Backup
+// Bluetooth
+aconfig_declarations {
+    name: "android.bluetooth.platform.flags-aconfig",
+    package: "android.bluetooth.platform.flags",
+    container: "system",
+    srcs: ["bluetooth/bluetooth.aconfig"],
+    exportable: true,
+}
+
+// Wifi
+aconfig_declarations {
+    name: "android.net.wifi.flags-aconfig",
+    package: "android.net.wifi.flags",
+    container: "system",
+    srcs: ["wifi/*.aconfig"],
+}
+
+// Wearable Sensing
+aconfig_declarations {
+    name: "android.app.wearable.flags-aconfig",
+    exportable: true,
+    package: "android.app.wearable",
+    container: "system",
+    srcs: ["core/java/android/app/wearable/*.aconfig"],
+}
+
+aconfig_declarations {
+    name: "com.android.internal.pm.pkg.component.flags-aconfig",
+    package: "com.android.internal.pm.pkg.component.flags",
+    container: "system",
+    srcs: ["core/java/com/android/internal/pm/pkg/component/flags/flags.aconfig"],
+}
+
+// System Server
+aconfig_declarations {
+    name: "android.systemserver.flags-aconfig",
+    package: "android.server",
+    container: "system",
+    exportable: true,
+    srcs: ["services/java/com/android/server/flags.aconfig"],
+}
+
+// backstage power
+aconfig_declarations {
+    name: "backstage_power_flags",
+    package: "com.android.server.power.optimization",
+    container: "system",
+    exportable: true,
+    srcs: [
+        "services/core/java/com/android/server/power/stats/flags.aconfig",
+    ],
+}
+
+rust_aconfig_library {
+    name: "libbackstage_power_flags_rust",
+    crate_name: "backstage_power_flags",
+    aconfig_declarations: "backstage_power_flags",
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// Dropbox data
+aconfig_declarations {
+    name: "dropbox_flags",
+    package: "com.android.server.feature.flags",
+    container: "system",
+    srcs: [
+        "services/core/java/com/android/server/feature/dropbox_flags.aconfig",
+    ],
+}
+
+// Zero Jank
+aconfig_declarations {
+    name: "interaction_jank_monitor_flags",
+    package: "com.android.internal.jank",
+    container: "system",
+    srcs: ["core/java/com/android/internal/jank/flags.aconfig"],
+}
+
+// App Jank
+aconfig_declarations {
+    name: "android.app.jank.flags-aconfig",
+    package: "android.app.jank",
+    container: "system",
+    srcs: ["core/java/android/app/jank/flags.aconfig"],
+}
+
+// Trade in mode
+aconfig_declarations {
+    name: "aconfig_trade_in_mode_flags",
+    package: "com.android.tradeinmode.flags",
+    container: "system",
+    srcs: [
+        "core/java/android/os/image/flags/trade_in_mode_flags.aconfig",
+    ],
+}
+
+cc_aconfig_library {
+    name: "android_trade_in_mode_flags_cc_lib",
+    aconfig_declarations: "aconfig_trade_in_mode_flags",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.adbd",
+    ],
+    min_sdk_version: "apex_inherit",
+}
+
+// Settings Lib
+aconfig_declarations {
+    name: "aconfig_settingslib_flags",
+    package: "com.android.settingslib.flags",
+    container: "system",
+    exportable: true,
+    srcs: [
+        "packages/SettingsLib/aconfig/settingslib.aconfig",
+    ],
+}
+
+// SettingsTheme Lib
+aconfig_declarations {
+    name: "aconfig_settings_theme_flags",
+    package: "com.android.settingslib.widget.theme.flags",
+    container: "system",
+    exportable: true,
+    srcs: [
+        "packages/SettingsLib/SettingsTheme/aconfig/settingstheme.aconfig",
+    ],
+}
+
+// Quick Access Wallet
+aconfig_declarations {
+    name: "android.service.quickaccesswallet.flags-aconfig",
+    package: "android.service.quickaccesswallet",
+    exportable: true,
+    container: "system",
+    srcs: ["core/java/android/service/quickaccesswallet/flags.aconfig"],
+}
+
+// Serial
+aconfig_declarations {
+    name: "android.hardware.serial.flags-aconfig",
+    exportable: true,
+    package: "android.hardware.serial.flags",
+    container: "system",
+    srcs: ["core/java/android/hardware/serial/flags/*.aconfig"],
+}
+
+rust_aconfig_library {
+    name: "libandroid_hardware_serial_flags_rust",
+    crate_name: "android_hardware_serial_flags",
+    aconfig_declarations: "android.hardware.serial.flags-aconfig",
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+// Private Compute Core (PCC)
+aconfig_declarations {
+    name: "android.app.privatecompute.flags-aconfig",
+    exportable: true,
+    package: "android.app.privatecompute.flags",
+    container: "system",
+    srcs: ["core/java/android/app/privatecompute/flags/flags.aconfig"],
+}
+
+// AiSeal
+aconfig_declarations {
+    name: "android.aiseal.flags-aconfig",
+    exportable: true,
+    package: "android.aiseal",
+    container: "system",
+    srcs: ["core/java/android/aiseal/aiseal.aconfig"],
+}
+
+aconfig_declarations {
+    name: "com.android.internal.app.procstats-aconfig",
+    exportable: true,
+    package: "com.android.internal.app.procstats",
+    container: "system",
+    srcs: ["core/java/com/android/internal/app/procstats/flags.aconfig"],
+}
+
+// Printing
+aconfig_declarations {
+    name: "android.print.flags-aconfig",
+    exportable: true,
+    package: "android.print.flags",
+    container: "system",
+    srcs: ["core/java/android/print/flags/flags.aconfig"],
+}
+

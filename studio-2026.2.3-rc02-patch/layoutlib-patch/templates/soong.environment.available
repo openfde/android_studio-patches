@@ -1,0 +1,134 @@
+[
+    {
+        "Key": "ANDROID_JAVA8_HOME",
+        "Value": "prebuilts/jdk/jdk8/linux-arm64"
+    },
+    {
+        "Key": "ANDROID_JAVA_HOME",
+        "Value": "/usr/lib/jvm/java-21-openjdk-arm64"
+    },
+    {
+        "Key": "ARM64_HOST_GLIBC",
+        "Value": "true"
+    },
+    {
+        "Key": "ASAN_SYMBOLIZER_PATH",
+        "Value": "/src/prebuilts/clang/host/linux-arm64/llvm-binutils-stable/llvm-symbolizer"
+    },
+    {
+        "Key": "BUILD_DATETIME_FILE",
+        "Value": "out-android17-partial/build_date.txt"
+    },
+    {
+        "Key": "BUILD_USERNAME",
+        "Value": "root"
+    },
+    {
+        "Key": "HOME",
+        "Value": "/root"
+    },
+    {
+        "Key": "HOSTNAME",
+        "Value": "712fed005d69"
+    },
+    {
+        "Key": "JAVA_HOME",
+        "Value": "/usr/lib/jvm/java-21-openjdk-arm64"
+    },
+    {
+        "Key": "LANG",
+        "Value": "C.UTF-8"
+    },
+    {
+        "Key": "LOG_DIR",
+        "Value": "/src/out-android17-partial"
+    },
+    {
+        "Key": "NETWORK_FILE_SYSTEM_TYPE",
+        "Value": "local"
+    },
+    {
+        "Key": "OLDPWD",
+        "Value": "/src"
+    },
+    {
+        "Key": "ORIGINAL_PWD",
+        "Value": "/src"
+    },
+    {
+        "Key": "OUT_DIR",
+        "Value": "out-android17-partial"
+    },
+    {
+        "Key": "OVERRIDE_ANDROID_JAVA_HOME",
+        "Value": "/usr/lib/jvm/java-21-openjdk-arm64"
+    },
+    {
+        "Key": "PATH",
+        "Value": "/src/prebuilts/build-tools/path/linux-arm64:/src/out-android17-partial/.path"
+    },
+    {
+        "Key": "PRODUCT_RELEASE_CONFIG_MAPS",
+        "Value": "build/release/gms_mainline/required/release_config_map.textproto"
+    },
+    {
+        "Key": "PWD",
+        "Value": "/src"
+    },
+    {
+        "Key": "PYTHONDONTWRITEBYTECODE",
+        "Value": "1"
+    },
+    {
+        "Key": "RUST_PREBUILTS_VERSION",
+        "Value": "1.88.0"
+    },
+    {
+        "Key": "SHLVL",
+        "Value": "0"
+    },
+    {
+        "Key": "SOONG_GENERATES_NINJA_HINT",
+        "Value": "depend"
+    },
+    {
+        "Key": "SOONG_INCREMENTAL_ANALYSIS",
+        "Value": "true"
+    },
+    {
+        "Key": "SOONG_PARTIAL_ANALYSIS",
+        "Value": "layoutlib_jni"
+    },
+    {
+        "Key": "TARGET_BUILD_VARIANT",
+        "Value": "eng"
+    },
+    {
+        "Key": "TARGET_PRODUCT",
+        "Value": "aosp_arm64"
+    },
+    {
+        "Key": "TARGET_RELEASE",
+        "Value": "cp2a"
+    },
+    {
+        "Key": "TMPDIR",
+        "Value": "/src/out-android17-partial/soong/.temp"
+    },
+    {
+        "Key": "TOP",
+        "Value": "/src"
+    },
+    {
+        "Key": "TRACE_BEGIN_SOONG",
+        "Value": "1786847588529368460"
+    },
+    {
+        "Key": "UNZIP_DISABLE_ZIPBOMB_DETECTION",
+        "Value": "TRUE"
+    },
+    {
+        "Key": "container",
+        "Value": "podman"
+    }
+]

@@ -1,0 +1,183 @@
+// Copyright (C) 2019 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package {
+    default_visibility: [":__subpackages__"],
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Defaults common to all sources that contribute to the Android API.
+// Defaults common to all mainline module java_sdk_library instances.
+// Defaults for the java_sdk_libraries of non-updatable modules.
+// java_sdk_libraries using these defaults should also add themselves to the
+// non_updatable_modules list in frameworks/base/api/api.go
+// Defaults for mainline module provided java_sdk_library instances.
+// Defaults for mainline module system server provided java_sdk_library instances.
+filegroup_defaults {
+    name: "framework-sources-module-defaults",
+    visibility: [
+        "//frameworks/base",
+        "//frameworks/base/api",
+    ],
+    defaults_visibility: ["//visibility:public"],
+}
+
+// These apex_defaults serve as a common place to add properties which should
+// affect all mainline modules.
+
+APEX_LOWEST_MIN_SDK_VERSION = select(release_flag("RELEASE_DEPRECATE_MAINLINE_R_SUPPORT"), {
+    true: "31",
+    default: "30",
+})
+
+DCLA_MIN_SDK_VERSION = "31"
+
+apex_defaults {
+    name: "any-launched-apex-modules",
+    updatable: true,
+    defaults_visibility: ["//visibility:public"],
+}
+
+apex_defaults {
+    name: "q-launched-apex-module",
+    defaults: ["any-launched-apex-modules"],
+    min_sdk_version: APEX_LOWEST_MIN_SDK_VERSION,
+    defaults_visibility: ["//visibility:public"],
+}
+
+soong_config_module_type_import {
+    from: "system/apex/Android.bp",
+    module_types: [
+        "library_linking_strategy_apex_defaults",
+        "library_linking_strategy_cc_defaults",
+    ],
+}
+
+library_linking_strategy_apex_defaults {
+    name: "q-launched-dcla-enabled-apex-module",
+    defaults_visibility: [
+        "//external/conscrypt/apex",
+        "//packages/modules/DnsResolver/apex",
+        "//frameworks/av/apex",
+    ],
+    defaults: ["q-launched-apex-module"],
+    soong_config_variables: {
+        library_linking_strategy: {
+            // Use the Q min_sdk_version
+            prefer_static: {},
+            // Override the Q min_sdk_version to min_sdk_version that supports dcla
+            conditions_default: {
+                min_sdk_version: DCLA_MIN_SDK_VERSION,
+            },
+        },
+    },
+}
+
+apex_defaults {
+    name: "r-launched-apex-module",
+    defaults: ["any-launched-apex-modules"],
+    min_sdk_version: APEX_LOWEST_MIN_SDK_VERSION,
+    defaults_visibility: ["//visibility:public"],
+}
+
+library_linking_strategy_apex_defaults {
+    name: "r-launched-dcla-enabled-apex-module",
+    defaults_visibility: [
+        "//packages/modules/adb:__subpackages__",
+        "//packages/modules/Connectivity/Tethering/apex",
+    ],
+    defaults: ["r-launched-apex-module"],
+    soong_config_variables: {
+        library_linking_strategy: {
+            // Use the R min_sdk_version
+            prefer_static: {},
+            // Override the R min_sdk_version to min_sdk_version that supports dcla
+            conditions_default: {
+                min_sdk_version: DCLA_MIN_SDK_VERSION,
+            },
+        },
+    },
+}
+
+apex_defaults {
+    name: "s-launched-apex-module",
+    defaults: ["any-launched-apex-modules"],
+    min_sdk_version: "31",
+    // Indicates that pre-installed version of this apex can be compressed.
+    // Whether it actually will be compressed is controlled on per-device basis.
+    compressible: true,
+    defaults_visibility: [
+        "//art:__subpackages__",
+        "//packages/modules:__subpackages__",
+    ],
+}
+
+apex_defaults {
+    name: "t-launched-apex-module",
+    defaults: ["any-launched-apex-modules"],
+    min_sdk_version: "Tiramisu",
+    // Indicates that pre-installed version of this apex can be compressed.
+    // Whether it actually will be compressed is controlled on per-device basis.
+    compressible: true,
+    defaults_visibility: ["//packages/modules:__subpackages__"],
+}
+
+apex_defaults {
+    name: "u-launched-apex-module",
+    defaults: ["any-launched-apex-modules"],
+    min_sdk_version: "UpsideDownCake",
+    // Indicates that pre-installed version of this apex can be compressed.
+    // Whether it actually will be compressed is controlled on per-device basis.
+    compressible: true,
+    defaults_visibility: ["//packages/modules:__subpackages__"],
+}
+
+apex_defaults {
+    name: "v-launched-apex-module",
+    defaults: ["any-launched-apex-modules"],
+    min_sdk_version: "VanillaIceCream",
+    // Indicates that pre-installed version of this apex can be compressed.
+    // Whether it actually will be compressed is controlled on per-device basis.
+    compressible: true,
+    defaults_visibility: ["//packages/modules:__subpackages__"],
+}
+
+apex_defaults {
+    name: "b-launched-apex-module",
+    defaults: ["any-launched-apex-modules"],
+    min_sdk_version: "36",
+    // Indicates that pre-installed version of this apex can be compressed.
+    // Whether it actually will be compressed is controlled on per-device basis.
+    compressible: true,
+    defaults_visibility: [
+        "//packages/modules:__subpackages__",
+        // TODO(b/367426693): Remove this once NFC codebase is moved.
+        "//packages/apps/Nfc:__subpackages__",
+    ],
+}
+
+library_linking_strategy_cc_defaults {
+    name: "apex-lowest-min-sdk-version",
+    defaults_visibility: [
+        "//system/core/libutils:__subpackages__",
+    ],
+    min_sdk_version: APEX_LOWEST_MIN_SDK_VERSION,
+    soong_config_variables: {
+        library_linking_strategy: {
+            prefer_static: {
+                min_sdk_version: "apex_inherit",
+            },
+        },
+    },
+}

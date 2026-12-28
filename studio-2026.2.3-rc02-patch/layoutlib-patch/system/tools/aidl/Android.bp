@@ -1,0 +1,348 @@
+//
+// Copyright (C) 2015 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+package {
+    default_applicable_licenses: ["system_tools_aidl_license"],
+    default_team: "trendy_team_android_kernel",
+}
+
+// Added automatically by a large-scale-change
+// See: http://go/android-license-faq
+license {
+    name: "system_tools_aidl_license",
+    visibility: [":__subpackages__"],
+    license_kinds: [
+        "SPDX-license-identifier-Apache-2.0",
+    ],
+    license_text: [
+        "NOTICE",
+    ],
+}
+
+cc_defaults {
+    name: "aidl_defaults",
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    // clang-tidy, to avoid reverts:
+    // disable while in postsubmit, enable if in presubmit
+    tidy: false,
+    tidy_checks: [
+        "-bugprone-argument-comment",
+        "-bugprone-branch-clone",
+        "-bugprone-macro-parentheses",
+        "-bugprone-misplaced-widening-cast",
+        "-bugprone-signed-char-misuse",
+        "-bugprone-sizeof-expression",
+        "-cert-err34-c",
+        "-cert-err52-cpp",
+        "-cert-str34-c",
+        "-clang-analyzer-optin.performance.Padding",
+        "-misc-unused-using-decls",
+        "-performance-for-range-copy",
+        "-performance-inefficient-string-concatenation",
+        "-performance-inefficient-vector-operation",
+        "-performance-no-automatic-move",
+        "-performance-unnecessary-copy-initialization",
+        "-performance-unnecessary-value-param",
+    ],
+    header_libs: [
+        "libgtest_prod_headers",
+        "libaidl_transactions",
+    ],
+    static_libs: [
+        "libbase",
+        "libgtest",
+    ],
+    // TODO(b/174366536): basic_stringbuf::overflow causes "ubsan: implicit-conversion"
+    // sanitize: {
+    //     integer_overflow: true,
+    //     misc_undefined: ["integer"],
+    // },
+    target: {
+        windows: {
+            enabled: true,
+        },
+        host: {
+            cflags: [
+                "-O0",
+                "-g",
+            ],
+        },
+    },
+    product_variables: {
+        platform_sdk_version: {
+            cflags: ["-DPLATFORM_SDK_VERSION=%d"],
+        },
+    },
+    defaults_visibility: [":__subpackages__"],
+}
+
+// Logic shared between aidl and its unittests
+cc_library_static {
+    name: "libaidl-common",
+    defaults: ["aidl_defaults"],
+    host_supported: true,
+
+    srcs: [
+        "aidl_checkapi.cpp",
+        "aidl_const_expressions.cpp",
+        "aidl_dumpapi.cpp",
+        "aidl_language_l.ll",
+        "aidl_language_y.yy",
+        "aidl_language.cpp",
+        "aidl_to_common.cpp",
+        "aidl_to_cpp_common.cpp",
+        "aidl_to_cpp.cpp",
+        "aidl_to_java.cpp",
+        "aidl_to_ndk.cpp",
+        "aidl_to_rust.cpp",
+        "aidl_typenames.cpp",
+        "aidl.cpp",
+        "ast_java.cpp",
+        "check_valid.cpp",
+        "code_writer.cpp",
+        "comments.cpp",
+        "diagnostics.cpp",
+        "generate_aidl_mappings.cpp",
+        "generate_cpp.cpp",
+        "generate_cpp_analyzer.cpp",
+        "generate_java_binder.cpp",
+        "generate_java.cpp",
+        "generate_ndk.cpp",
+        "generate_rust.cpp",
+        "import_resolver.cpp",
+        "io_delegate.cpp",
+        "location.cpp",
+        "logging.cpp",
+        "options.cpp",
+        "parser.cpp",
+        "permission.cpp",
+        "preprocess.cpp",
+    ],
+    yacc: {
+        gen_location_hh: true,
+        gen_position_hh: true,
+    },
+    visibility: [":__subpackages__"],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+// aidl executable
+cc_binary_host {
+    name: "aidl",
+    defaults: ["aidl_defaults"],
+    srcs: ["main.cpp"],
+    static_libs: [
+        "libaidl-common",
+        "libbase",
+        "liblog",
+    ],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+// aidl-cpp legacy executable, please use 'aidl' instead
+cc_binary_host {
+    name: "aidl-cpp",
+    defaults: ["aidl_defaults"],
+    srcs: ["main.cpp"],
+    cflags: ["-DAIDL_CPP_BUILD"],
+    static_libs: [
+        "libaidl-common",
+        "libbase",
+        "liblog",
+    ],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+// Unit tests
+//
+// Integration testing of generated AIDL code.
+//
+
+// Header-only library used for atrace in platform NDK builds
+cc_library_headers {
+    name: "libandroid_aidltrace",
+    host_supported: true,
+    vendor_available: true,
+    product_available: true,
+    export_include_dirs: ["trace"],
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+cc_library_headers {
+    name: "libaidl_transactions",
+    host_supported: true,
+    export_include_dirs: ["include"],
+    visibility: [
+        ":__subpackages__",
+        "//frameworks/native/libs/binder/tests:__subpackages__",
+    ],
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+    vendor_available: true,
+}
+
+cc_library {
+    name: "libsimpleparcelable",
+    export_include_dirs: [
+        ".",
+    ],
+    srcs: [
+        "tests/bad_parcelable.cpp",
+        "tests/simple_parcelable.cpp",
+    ],
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libutils",
+    ],
+}
+
+cc_library {
+    name: "libsimpleparcelable_ndk",
+    export_include_dirs: [
+        ".",
+    ],
+    srcs: [
+        "tests/simple_parcelable_ndk.cpp",
+    ],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+    ],
+}
+
+rust_library {
+    name: "libsimple_parcelable_rust",
+    crate_name: "simple_parcelable",
+    srcs: [
+        "tests/rust/simple_parcelable.rs",
+    ],
+    rustlibs: [
+        "libbinder_rs",
+    ],
+    no_std: {
+        enabled: true,
+    },
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+//
+// "Golden" test of compiler output
+//
+
+//
+// Testing generation of logs
+//
+
+//
+// Rust tests
+//
+
+RUST_CLIENT_RLIBS = [
+    "aidl-test-interface-rust",
+    "aidl-test-versioned-interface-V2-rust",
+    "aidl_test_nonvintf_parcelable-V1-rust",
+    "aidl_test_unstable_parcelable-rust",
+    "aidl_test_vintf_parcelable-V1-rust",
+    "aidl-test-fixedsizearray-rust",
+    "android.aidl.test.trunk-V2-rust",
+    "liblibc",
+    // We need to import binder_rs directly
+    // for a few internal types like Parcel
+    // and traits like Parcelable
+    "libbinder_rs",
+    "libsimple_parcelable_rust",
+]
+
+RUST_SERVICE_RLIBS = [
+    "aidl-test-interface-rust",
+    "aidl-test-versioned-interface-V1-rust",
+    "aidl-test-fixedsizearray-rust",
+    "aidl_test_vintf_parcelable-V1-rust",
+    "android.aidl.test.trunk-V2-rust",
+    "liblibc",
+    "libsimple_parcelable_rust",
+]
+
+cc_library_static {
+    name: "aidl-analyzer-main",
+    host_supported: true,
+    vendor_available: true,
+    shared_libs: [
+        "libbase",
+        "libbinder",
+    ],
+    srcs: [
+        "analyzer/analyzerMain.cpp",
+        "analyzer/Analyzer.cpp",
+    ],
+    export_include_dirs: ["analyzer/include"],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+cc_binary {
+    name: "record_binder",
+    whole_static_libs: ["aidl-analyzer-main"],
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libutils",
+    ],
+}
+
+dirgroup {
+    name: "trusty_dirgroup_system_tools_aidl",
+    dirs: ["."],
+    visibility: ["//trusty/vendor/google/aosp/scripts"],
+}

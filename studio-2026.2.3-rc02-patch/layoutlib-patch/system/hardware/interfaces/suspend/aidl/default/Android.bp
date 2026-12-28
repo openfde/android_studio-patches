@@ -1,0 +1,110 @@
+// Copyright (C) 2018 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//       http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package {
+    default_team: "trendy_team_android_kernel",
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+cc_defaults {
+    name: "system_suspend_defaults",
+    defaults: [
+        "aconfig_lib_cc_static_link.defaults",
+    ],
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libbinder_ndk",
+        "libcutils",
+        "liblog",
+        "libutils",
+        "server_configurable_flags",
+    ],
+    static_libs: [
+        "suspend_service_flags_c_lib",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wthread-safety",
+    ],
+}
+
+cc_defaults {
+    name: "system_suspend_stats_defaults",
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}
+
+cc_defaults {
+    name: "android.system.suspend-service_defaults",
+    defaults: [
+        "system_suspend_defaults",
+        "system_suspend_stats_defaults",
+    ],
+    header_libs: [
+        "bpf_headers",
+        "bpf_prog_headers",
+    ],
+    shared_libs: [
+        "android.system.suspend-V1-ndk",
+        "server_configurable_flags",
+        "libbpf_minimal",
+    ],
+    static_libs: [
+        "android.bpfprogs.flags-aconfig-cpp",
+        "android.system.suspend.control-V1-cpp",
+        "android.system.suspend.control.internal-cpp",
+        "libSuspendProperties",
+    ],
+    srcs: [
+        "SuspendControlService.cpp",
+        "SystemSuspend.cpp",
+        "SystemSuspendAidl.cpp",
+        "WakeLockEntryList.cpp",
+        "WakeupList.cpp",
+    ],
+}
+
+vintf_fragment {
+    name: "android.system.suspend-service.xml",
+    src: "android.system.suspend-service.xml",
+}
+
+// Unit tests for ISystemSuspend implementation.
+// Do *NOT* use for compliance with *TS.
+cc_library {
+    name: "libSuspendProperties",
+    srcs: ["SuspendProperties.sysprop"],
+}
+
+aconfig_declarations {
+    name: "suspend_service_flags",
+    package: "suspend_service.flags",
+    container: "system",
+    srcs: ["flags.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "suspend_service_flags_c_lib",
+    aconfig_declarations: "suspend_service_flags",
+    min_sdk_version: "35",
+    vendor_available: true,
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.nfcservices",
+    ],
+}

@@ -1,0 +1,35 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+cc_library_static {
+    name: "libmodprobe",
+    cflags: [
+        "-Werror",
+        "-Wthread-safety",
+    ],
+    vendor_available: true,
+    ramdisk_available: true,
+    recovery_available: true,
+    vendor_ramdisk_available: true,
+    host_supported: true,
+    srcs: [
+        "exthandler.cpp",
+        "libmodprobe.cpp",
+        "libmodprobe_ext.cpp",
+        "module_config.cpp",
+        "module_config_ext.cpp",
+        "module_dependency_graph.cpp",
+        "utils.cpp",
+    ],
+    shared_libs: [
+        "libbase",
+    ],
+    export_include_dirs: ["include/"],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+

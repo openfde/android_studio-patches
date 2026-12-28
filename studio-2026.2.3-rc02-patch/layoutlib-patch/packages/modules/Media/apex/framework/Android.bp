@@ -1,0 +1,88 @@
+// Copyright (C) 2020 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package {
+    // See: http://go/android-license-faq
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// The dex jar produced by this is used in the APEX but otherwise this is not
+// used.
+filegroup {
+    name: "updatable-media-srcs",
+    defaults: ["framework-sources-module-defaults"],
+    srcs: [
+        "java/android/media/MediaFrameworkInitializer.java",
+        ":media-aidl-srcs",
+        ":mediaparceledlistslice-java-srcs",
+        ":mediaparser-srcs",
+        ":mediasession2-java-srcs",
+        ":mediatranscoding-srcs",
+    ],
+}
+
+filegroup {
+    name: "mediasession2-java-srcs",
+    srcs: [
+        "java/android/media/Controller2Link.java",
+        "java/android/media/MediaConstants.java",
+        "java/android/media/MediaController2.java",
+        "java/android/media/MediaSession2.java",
+        "java/android/media/MediaSession2Service.java",
+        "java/android/media/Session2Command.java",
+        "java/android/media/Session2CommandGroup.java",
+        "java/android/media/Session2Link.java",
+        "java/android/media/Session2Token.java",
+        "java/android/media/MediaCommunicationManager.java",
+    ],
+    path: "java",
+}
+
+filegroup {
+    name: "mediaparceledlistslice-java-srcs",
+    srcs: [
+        "java/android/media/MediaParceledListSlice.java",
+        "java/android/media/BaseMediaParceledListSlice.java",
+    ],
+    path: "java",
+}
+
+genrule {
+    name: "gen_mediaparser_java",
+    srcs: select(release_flag("RELEASE_MEDIA3_MIGRATION_FOR_MEDIAPARSER"), {
+        true: ["java/android/media/MediaParser.java.media3"],
+        default: ["java/android/media/MediaParser.java"],
+    }),
+    out: ["gen/android/media/MediaParser.java"],
+    cmd: "mkdir -p $(genDir)/gen/android/media && cp $(in) $(out)",
+}
+
+filegroup {
+    name: "mediaparser-srcs",
+    srcs: [
+        ":gen_mediaparser_java",
+    ],
+}
+
+filegroup {
+    name: "mediatranscoding-srcs",
+    srcs: [
+        "java/android/media/ApplicationMediaCapabilities.java",
+        "java/android/media/MediaFeature.java",
+        "java/android/media/MediaTranscodingManager.java",
+    ],
+    path: "java",
+}
+
+// Helper library to conditionally select the extractor implementation

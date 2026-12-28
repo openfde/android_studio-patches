@@ -1,0 +1,175 @@
+// Copyright (C) 2016 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Build the master framework library.
+
+// READ ME: ########################################################
+//
+// When updating this list of aidl files, consider if that aidl is
+// part of the SDK API.  If it is, also add it to the list in Android.mk
+// that is preprocessed and distributed with the SDK.  This list should
+// not contain any aidl files for parcelables, but the one below should
+// if you intend for 3rd parties to be able to send those objects
+// across process boundaries.
+//
+// READ ME: ########################################################
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Added automatically by a large-scale-change that took the approach of
+// 'apply every license found to every target'. While this makes sure we respect
+// every license restriction, it may not be entirely correct.
+//
+// e.g. GPL in an MIT project might only apply to the contrib/ directory.
+//
+// Please consider splitting the single license below into multiple licenses,
+// taking care not to lose any license_kind information, and overriding the
+// default license using the 'licenses: [...]' property on targets as needed.
+//
+// For unused files, consider creating a 'fileGroup' with "//visibility:private"
+// to attach the license to, and including a comment whether the files may be
+// used in the current project.
+// See: http://go/android-license-faq
+license {
+    name: "frameworks_base_license",
+    visibility: [":__subpackages__"],
+    license_kinds: [
+        "SPDX-license-identifier-Apache-2.0",
+        "SPDX-license-identifier-BSD",
+        "SPDX-license-identifier-CC-BY",
+        "SPDX-license-identifier-MIT",
+        "SPDX-license-identifier-Unicode-DFS",
+        "legacy_unencumbered",
+    ],
+    license_text: [
+        "NOTICE",
+    ],
+}
+
+// AIDL files under these paths are mixture of public and private ones.
+// They shouldn't be exported across module boundaries.
+// Collection of classes that are generated from non-Java files that are not listed in
+// framework_srcs. These have no or very limited dependency to the framework.
+// NOTE: This filegroup is exposed for vendor libraries to depend on and is referenced in
+// documentation. Do not remove without consulting the treble/hidl teams.
+filegroup {
+    name: "framework-jarjar-rules",
+    srcs: ["framework-jarjar-rules.txt"],
+    visibility: ["//visibility:public"],
+}
+
+// Collection of non updatable unbundled jars. The list here should match
+// |non_updatable_modules| variable in frameworks/base/api/api.go.
+// Separated so framework-minus-apex-defaults can be used without the libs dependency
+soong_config_module_type {
+    name: "telecom_framework_minus_apex_visibility_defaults",
+    module_type: "java_defaults",
+    config_namespace: "ANDROID",
+    bool_variables: [
+        "release_telecom_mainline_module",
+    ],
+    properties: [
+        "visibility",
+    ],
+}
+
+telecom_framework_minus_apex_visibility_defaults {
+    name: "telecom_framework_minus_apex_visibility_default",
+    soong_config_variables: {
+        release_telecom_mainline_module: {
+            visibility: ["//packages/services/Telecomm"],
+        },
+    },
+}
+
+// we are unfortunately building the turbine jar twice, but more efficient and less complex
+// than generating a similar set of stubs with metalava
+// This "framework" module is NOT installed to the device. It's
+// "framework-minus-apex" that gets installed to the device. Note that
+// the filename is still framework.jar (via the stem property) for
+// compatibility reason. The purpose of this module is to provide
+// framework APIs (both public and private) for bundled apps.
+// "framework-minus-apex" can't be used for the purpose because 1)
+// many apps have already hardcoded the name "framework" and
+// 2) it lacks API symbols from updatable modules - as it's clear from
+// its suffix "-minus-apex".
+// "framework-minus-internal-res" is identical to "framework.jar", except that
+// com.android.internal.R is removed. This module is used only by the build
+// system for product apps which are allowlisted to use select hidden APIs.
+// Internal resources must not be used when the target app may be unbundled,
+// so this module explicitly removes such internal resources, while retaining
+// hidden APIs as-is.
+filegroup {
+    name: "framework-ike-shared-srcs",
+    visibility: ["//packages/modules/IPsec"],
+    srcs: [
+        "core/java/com/android/internal/util/HexDump.java",
+        "core/java/com/android/internal/util/WakeupMessage.java",
+        "telephony/java/android/telephony/Annotation.java",
+    ],
+}
+
+filegroup {
+    name: "framework-telecom-ext-annotation-srcs",
+    srcs: [
+        "telephony/java/android/telephony/Annotation.java",
+    ],
+}
+
+filegroup {
+    name: "framework-telecom-shared-srcs",
+    srcs: [
+        "core/java/android/util/IndentingPrintWriter.java",
+    ],
+}
+
+filegroup {
+    name: "framework-networkstack-shared-srcs",
+    srcs: [
+        ":modules-utils-preconditions-srcs",
+        "core/java/android/util/IndentingPrintWriter.java",
+        "core/java/android/util/LocalLog.java",
+        "core/java/com/android/internal/util/HexDump.java",
+        "core/java/com/android/internal/util/IndentingPrintWriter.java",
+        "core/java/com/android/internal/util/MessageUtils.java",
+        "core/java/com/android/internal/util/RingBufferIndices.java",
+        "core/java/com/android/internal/util/WakeupMessage.java",
+        "core/java/com/android/internal/util/TokenBucket.java",
+    ],
+}
+
+// Build ext.jar
+// ============================================================
+// utility classes statically linked into framework-wifi and dynamically linked
+// into wifi-service
+build = [
+    "AconfigFlags.bp",
+    "ProtoLibraries.bp",
+]
+
+filegroup {
+    name: "docs_samples_redirect",
+    srcs: [
+        "docs/docs-samples-redirect.html",
+    ],
+}
+
+filegroup {
+    name: "framework-android-os-unit-testable-src",
+    srcs: [
+        "core/java/android/os/DdmSyncState.java",
+    ],
+}

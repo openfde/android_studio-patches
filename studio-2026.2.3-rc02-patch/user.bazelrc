@@ -1,0 +1,19 @@
+# worker 卡死/崩溃：降并发 + 独立进程编译 + 关闭多路复用
+common --jobs=4
+common --strategy=JvmCompile=local
+common:ci --strategy=Javac=local
+common:ci --strategy=kotlinc=local
+common --noexperimental_worker_multiplex
+
+# android_ndk_repository (rules_android_ndk) 需要 NDK 路径：repo rule 只读 --repo_env 注入的变量，
+# 普通 export 不会被 repo fetch 追踪。SDK 也一并指定，避免下一个报 ANDROID_HOME。
+common --repo_env=ANDROID_NDK_HOME=%workspace%/prebuilts/studio/sdk/linux/ndk/27.0.12077973
+common --repo_env=ANDROID_HOME=/hp-%workspace%/prebuilts/studio/sdk/linux
+
+#common --repo_env=ANDROID_NDK_HOME='${BUILD_WORKSPACE_DIRECTORY}/prebuilts/studio/sdk/linux/ndk/27.0.12077973'
+#common --repo_env=ANDROID_HOME='${BUILD_WORKSPACE_DIRECTORY}/prebuilts/studio/sdk/linux'
+
+#bazel build \
+#  --repo_env=ANDROID_NDK_HOME="$(pwd)/prebuilts/studio/sdk/linux/ndk/27.0.12077973" \
+#  --repo_env=ANDROID_HOME="$(pwd)/prebuilts/studio/sdk/linux" \
+#  //your/target:name

@@ -1,0 +1,45 @@
+aconfig_declarations {
+    name: "aconfig_new_storage_flags",
+    package: "com.android.aconfig_new_storage",
+    container: "system",
+    srcs: ["new_aconfig_storage.aconfig"],
+}
+
+rust_aconfig_library {
+    name: "libaconfig_new_storage_flags_rust",
+    crate_name: "aconfig_new_storage_flags",
+    aconfig_declarations: "aconfig_new_storage_flags",
+    apex_available: [
+        "//apex_available:anyapex",
+        "//apex_available:platform",
+    ],
+    min_sdk_version: "34",
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}
+
+rust_defaults {
+    name: "aconfigd_system.defaults",
+    edition: "2021",
+    lints: "none",
+    rustlibs: [
+        "libaconfig_storage_file",
+        "libaconfig_storage_read_api",
+        "libaconfig_storage_write_api",
+        "libaconfigd_protos_rust",
+        "libanyhow",
+        "libclap",
+        "libmemmap2",
+        "liblog_rust",
+        "libprotobuf",
+        "libthiserror",
+    ],
+    target: {
+        windows: {
+            enabled: false,
+        },
+    },
+}

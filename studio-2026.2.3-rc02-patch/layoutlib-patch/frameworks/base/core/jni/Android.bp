@@ -1,0 +1,389 @@
+package {
+    default_applicable_licenses: ["frameworks_base_core_jni_license"],
+}
+
+// Added automatically by a large-scale-change
+// See: http://go/android-license-faq
+license {
+    name: "frameworks_base_core_jni_license",
+    visibility: [":__subpackages__"],
+    license_kinds: [
+        "SPDX-license-identifier-Apache-2.0",
+    ],
+    license_text: [
+        "NOTICE",
+    ],
+}
+
+soong_config_module_type {
+    name: "cc_defaults_for_libandroid_runtime",
+    module_type: "cc_defaults",
+    config_namespace: "ANDROID",
+    bool_variables: [
+        "release_binder_death_recipient_weak_from_jni",
+    ],
+    properties: [
+        "cflags",
+    ],
+}
+
+cc_defaults_for_libandroid_runtime {
+    name: "libandroid_runtime_defaults",
+    host_supported: true,
+    cflags: [
+        "-Wno-cast-function-type-mismatch",
+        "-Wno-unused-parameter",
+        "-Wno-non-virtual-dtor",
+        "-Wno-maybe-uninitialized",
+        "-Wno-parentheses",
+
+        "-DGL_GLEXT_PROTOTYPES",
+        "-DEGL_EGLEXT_PROTOTYPES",
+
+        "-DU_USING_ICU_NAMESPACE=0",
+
+        "-DANDROID_UTILS_REF_BASE_DISABLE_IMPLICIT_CONSTRUCTION",
+
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+        "-Wthread-safety",
+        "-Wno-error=deprecated-declarations",
+        "-Wno-unused-parameter",
+        "-Wunused",
+        "-Wunreachable-code",
+    ],
+
+    cppflags: ["-Wno-conversion-null"],
+    header_libs: [
+        "libhwui_internal_headers",
+        "libbinder_internal_headers",
+    ],
+
+    product_variables: {
+        eng: {
+            cflags: ["-DNO_RESET_STACK_PROTECTOR"],
+        },
+    },
+
+    soong_config_variables: {
+        release_binder_death_recipient_weak_from_jni: {
+            cflags: ["-DBINDER_DEATH_RECIPIENT_WEAK_FROM_JNI"],
+        },
+    },
+
+    srcs: [
+        "android_animation_PropertyValuesHolder.cpp",
+        "android_content_res_ApkAssets.cpp",
+        "android_database_CursorWindow.cpp",
+        "android_database_SQLiteCommon.cpp",
+        "android_database_SQLiteConnection.cpp",
+        "android_database_SQLiteGlobal.cpp",
+        "android_database_SQLiteDebug.cpp",
+        "android_database_SQLiteRawStatement.cpp",
+        "android_media_ImageReader.cpp",
+        "android_media_PublicFormatUtils.cpp",
+        "android_media_Utils.cpp",
+        "android_os_SystemClock.cpp",
+        "android_os_SystemProperties.cpp",
+        "android_text_AndroidCharacter.cpp",
+        "android_text_Hyphenator.cpp",
+        "android_util_AssetManager.cpp",
+        "android_util_EventLog.cpp",
+        "android_util_Log.cpp",
+        "android_util_StringBlock.cpp",
+        "android_util_XmlBlock.cpp",
+        "android_util_jar_StrictJarFile.cpp",
+        "android_view_InputDevice.cpp",
+        "android_view_KeyCharacterMap.cpp",
+        "android_view_KeyEvent.cpp",
+        "android_view_MotionEvent.cpp",
+        "android_view_MotionPredictor.cpp",
+        "android_view_Surface.cpp",
+        "android_view_VelocityTracker.cpp",
+        "android_view_VerifiedKeyEvent.cpp",
+        "android_view_VerifiedMotionEvent.cpp",
+        "com_android_internal_util_VirtualRefBasePtr.cpp",
+        "core_jni_helpers.cpp",
+        ":deviceproductinfoconstants_aidl",
+    ],
+
+    include_dirs: [
+        "external/skia/include/private",
+        "frameworks/base/media/jni",
+        "system/media/camera/include",
+        "system/media/private/camera/include",
+    ],
+
+    static_libs: [
+        "android.content.res.flags-aconfig-cc-host-ro",
+        "libkernelconfigs",
+        "libziparchive_for_incfs",
+        "libguiflags",
+        "libPlatformProperties",
+    ],
+
+    export_include_dirs: [
+        ".",
+        "include",
+    ],
+
+    defaults: [
+        "aconfig_lib_cc_shared_link.defaults",
+        "latest_android_media_audio_common_types_cpp_target_shared",
+    ],
+
+    target: {
+        android: {
+            enabled: false,
+        },
+        android_x86_64: {
+            srcs: [
+                "com_android_internal_os_KernelCpuCyclePerUidBpf.cpp",
+            ],
+            shared_libs: [
+                "libcycleperuid",
+            ],
+        },
+        host: {
+            cflags: [
+                "-Wno-unused-const-variable",
+                "-Wno-unused-function",
+            ],
+            srcs: [
+                "platform/host/HostRuntime.cpp",
+                "platform/host/native_window_jni.cpp",
+            ],
+            include_dirs: [
+                "external/vulkan-headers/include",
+                "frameworks/native/libs/math/include",
+                "frameworks/native/libs/nativebase/include",
+                "frameworks/native/libs/nativewindow/include",
+            ],
+            static_libs: [
+                "libandroidfw",
+                "libhostgraphics",
+                "libnativehelper_jvm",
+                "libui-types",
+            ],
+            header_libs: [
+                "flatbuffer_headers",
+                "tensorflow_headers",
+            ],
+            export_static_lib_headers: [
+                "libnativehelper_jvm",
+                "libui-types",
+            ],
+        },
+        host_linux: {
+            srcs: [
+                "android_hardware_input_InputApplicationHandle.cpp",
+                "android_os_MessageQueue.cpp",
+                "android_os_Parcel.cpp",
+
+                "android_view_InputChannel.cpp",
+                "android_view_InputEventReceiver.cpp",
+                "android_view_InputEventSender.cpp",
+
+                "android_util_Binder.cpp",
+
+                "android_util_FileObserver.cpp",
+            ],
+            static_libs: [
+                "libbinderthreadstateutils",
+                "libgui_window_info_static",
+            ],
+        },
+    },
+}
+
+cc_library_shared {
+    name: "libandroid_runtime",
+    defaults: ["libandroid_runtime_defaults"],
+    target: {
+        host: {
+            static_libs: [
+                "aconfig_text_flags_c_lib",
+                "aconfig_view_accessibility_flags_c_lib",
+                "libaconfig_storage_read_api_cc",
+                "libbase",
+                "libbinary_parse",
+                "libcutils",
+                "libdng_sdk",
+                "libft2",
+                "libharfbuzz_ng",
+                "libhwui",
+                "libicui18n",
+                "libicuuc",
+                "libicuuc_stubdata",
+                "libimage_io",
+                "libimage_type_recognition",
+                "libinput",
+                "libjpeg",
+                "libjpegdecoder",
+                "libjpegencoder",
+                "liblog",
+                "libminikin",
+                "libperfetto_c",
+                "libpiex",
+                "libpng",
+                "libsqlite",
+                "libstatssocket-fake",
+                "libstatspull-fake",
+                "libtflite_static",
+                "libtiff_directory",
+                "libtinyxml2",
+                "libtracing_perfetto",
+                "libultrahdr",
+                "libutils",
+                "libwebp-decode",
+                "libwebp-encode",
+                "libwuffs_mirror_release_c",
+                "libz",
+                "server_configurable_flags",
+            ],
+            stl: "libc++_static",
+        },
+        host_linux: {
+            srcs: ["platform/linux/GlibcCompat.cpp"],
+            version_script: "platform/linux/libandroid_runtime_export.txt",
+            static_libs: [
+                "libbinder",
+                "libbinder_ndk",
+                "libcore_jni_flags_c",
+                "libhidlbase",
+            ],
+        },
+        darwin: {
+            host_ldlibs: [
+                "-framework AppKit",
+            ],
+            dist: {
+                targets: ["layoutlib_jni"],
+                dir: "layoutlib_native/darwin",
+            },
+            exported_symbols_list: "platform/darwin/libandroid_runtime_export.exp",
+        },
+        linux_glibc_x86_64: {
+            ldflags: ["-static-libgcc"],
+            dist: {
+                targets: ["layoutlib_jni"],
+                dir: "layoutlib_native/linux",
+                tag: "stripped_all",
+            },
+        },
+    },
+    afdo: true,
+}
+
+cc_library_host_shared {
+    name: "libandroid_runtime_ravenwood",
+    stem: "libandroid_runtime",
+    defaults: ["libandroid_runtime_defaults"],
+    installable: false,
+    visibility: ["//frameworks/base/ravenwood"],
+    cflags: [
+        "-D__RAVENWOOD__",
+    ],
+    shared_libs: [
+        "libaconfig_storage_read_api_cc",
+        "libbase",
+        "libbinder",
+        "libbinder_ndk",
+        "libcore_jni_flags_c",
+        "libcutils",
+        "libharfbuzz_ng",
+        "libhidlbase",
+        "libhwui",
+        "libicui18n",
+        "libicuuc",
+        "libimage_io",
+        "libinput",
+        "libjpeg",
+        "liblog",
+        "libminikin",
+        "libperfetto_c",
+        "libsqlite",
+        "libtracing_perfetto",
+        "libultrahdr",
+        "libutils",
+        "libz",
+        "server_configurable_flags",
+    ],
+    static_libs: [
+        "libicuuc_stubdata",
+    ],
+}
+
+cc_library_shared {
+    name: "libvintf_jni",
+
+    srcs: [
+        "android_os_VintfObject.cpp",
+        "android_os_VintfRuntimeInfo.cpp",
+    ],
+
+    shared_libs: [
+        "libbase",
+        "liblog",
+        "libnativehelper",
+        "libvintf",
+    ],
+
+    required: [
+        "vintf",
+    ],
+}
+
+cc_library_shared {
+    name: "libmedia_jni_utils",
+    srcs: [
+        ":libgui_frame_event_aidl",
+        "android_media_Utils.cpp",
+    ],
+
+    header_libs: [
+        "libgui_headers",
+    ],
+
+    shared_libs: [
+        "liblog",
+        "libui",
+        "libutils",
+    ],
+
+    include_dirs: [
+        "system/media/camera/include",
+    ],
+
+    export_include_dirs: ["."],
+
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wno-error=deprecated-declarations",
+        "-Wunused",
+        "-Wunreachable-code",
+    ],
+}
+
+aconfig_declarations {
+    name: "core_jni_flags",
+    package: "com.android.base.core.jni.flags",
+    container: "system",
+    srcs: ["flags.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "libcore_jni_flags_c",
+    aconfig_declarations: "core_jni_flags",
+    host_supported: true,
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}

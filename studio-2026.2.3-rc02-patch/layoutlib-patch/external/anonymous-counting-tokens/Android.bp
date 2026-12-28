@@ -1,0 +1,93 @@
+package {
+    default_visibility: ["//visibility:private"],
+    default_applicable_licenses: ["libact_license"],
+}
+
+license {
+    name: "libact_license",
+    visibility: [":__subpackages__"],
+    license_kinds: ["SPDX-license-identifier-Apache-2.0"],
+    license_text: ["LICENSE"],
+}
+
+filegroup {
+    name: "act-proto",
+    srcs: [
+        "act/**/*.proto",
+    ],
+    visibility: ["//packages/modules/AdServices:__subpackages__"],
+    path: "act",
+}
+
+cc_defaults {
+    name: "libact_defaults",
+    host_supported: true,
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+cc_library_static {
+    name: "libact",
+    defaults: ["libact_defaults"],
+    min_sdk_version: "30",
+    stl: "libc++_static",
+    srcs: [
+        "act/act.proto",
+        "act/act_v0/act_v0.cc",
+        "act/act_v0/act_v0.proto",
+        "act/act_v0/parameters.cc",
+        "act/util.proto",
+    ],
+    shared_libs: [
+        "libcrypto",
+        "liblog",
+    ],
+    whole_static_libs: [
+        "libpjc_crypto",
+        "absl_status",
+        "absl_status_statusor",
+        "absl_log_check",
+        "absl_flags_flag",
+    ],
+    cflags: ["-Wno-unused-parameter"],
+    export_include_dirs: ["."],
+    include_dirs: [
+        "external/protobuf",
+        "external/protobuf/src",
+    ],
+    proto: {
+        type: "lite",
+        export_proto_headers: true,
+        local_include_dirs: [
+            ".",
+        ],
+        include_dirs: [
+            "external/private-join-and-compute",
+            "external/protobuf",
+            "external/protobuf/src",
+        ],
+    },
+    sanitize: {
+        integer_overflow: true,
+        misc_undefined: ["bounds"],
+    },
+    apex_available: [
+        "com.android.adservices",
+        "com.android.extservices",
+    ],
+    visibility: [
+        "//packages/modules/AdServices:__subpackages__",
+    ],
+    target: {
+        android: {
+            whole_static_libs: [
+                "libprotobuf-cpp-lite-ndk",
+            ],
+        },
+    },
+}
+
+// This test times out.

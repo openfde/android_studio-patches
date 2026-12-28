@@ -1,0 +1,48 @@
+package {
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "frameworks_base_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Visibility only for ravenwood prototype uses.
+genrule_defaults {
+    name: "ravenwood-internal-only-visibility-genrule",
+    visibility: [
+        ":__subpackages__",
+        "//frameworks/base",
+        "//frameworks/base/ravenwood:__subpackages__",
+    ],
+}
+
+// Visibility only for ravenwood prototype uses.
+// Visibility only for ravenwood prototype uses.
+filegroup_defaults {
+    name: "ravenwood-internal-only-visibility-filegroup",
+    visibility: [
+        ":__subpackages__",
+        "//frameworks/base",
+        "//frameworks/base/ravenwood:__subpackages__",
+    ],
+}
+
+// This library contains the standard hoststubgen annotations.
+// This is only for the prototype. The productionized version is "ravenwood-annotations".
+// This library contains helper classes used in the host side test environment at runtime.
+// For sharing the code with other tools
+// Host-side stub generator tool.
+// Emit build flags that affect javac output into a text file.
+genrule {
+    name: "hoststubgen-build-flags",
+    cmd: "echo " +
+        "RELEASE_BUILD_WITH_JDK_25=" + select(release_flag("RELEASE_BUILD_WITH_JDK_25"), {
+            true: "true",
+            default: "",
+        }) +
+        " | tr ' ' '\n' > $(out)",
+    out: [
+        "00-hoststubgen-build-flags.txt",
+    ],
+}

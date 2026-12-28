@@ -1,0 +1,297 @@
+//
+// Copyright (C) 2019 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+package {
+    default_applicable_licenses: ["external_scudo_license"],
+}
+
+// Added automatically by a large-scale-change that took the approach of
+// 'apply every license found to every target'. While this makes sure we respect
+// every license restriction, it may not be entirely correct.
+//
+// e.g. GPL in an MIT project might only apply to the contrib/ directory.
+//
+// Please consider splitting the single license below into multiple licenses,
+// taking care not to lose any license_kind information, and overriding the
+// default license using the 'licenses: [...]' property on targets as needed.
+//
+// For unused files, consider creating a 'filegroup' with "//visibility:private"
+// to attach the license to, and including a comment whether the files may be
+// used in the current project.
+// http://go/android-license-faq
+license {
+    name: "external_scudo_license",
+    visibility: [":__subpackages__"],
+    license_kinds: [
+        "SPDX-license-identifier-Apache-2.0",
+        "SPDX-license-identifier-BSD",
+        "SPDX-license-identifier-MIT",
+        "SPDX-license-identifier-NCSA",
+    ],
+    license_text: [
+        "LICENSE.TXT",
+    ],
+}
+
+cc_library_headers {
+    name: "scudo_headers",
+    ramdisk_available: true,
+    recovery_available: true,
+    vendor_ramdisk_available: true,
+
+    export_include_dirs: [
+        "standalone/include",
+    ],
+
+    apex_available: [
+        "com.android.runtime",
+        "//apex_available:platform",
+    ],
+
+    visibility: [
+        "//system/core/debuggerd",
+    ],
+}
+
+cc_defaults {
+    name: "scudo_config_defaults",
+    cflags: [
+        // Use a custom Android configuration.
+        "-DSCUDO_USE_CUSTOM_CONFIG",
+    ],
+
+    include_dirs: [
+        "external/scudo/config",
+    ],
+
+    product_variables: {
+        malloc_low_memory: {
+            cflags: ["-DSCUDO_LOW_MEMORY"],
+        },
+        malloc_scudo_tsds_max: {
+            cflags: ["-DMALLOC_SCUDO_TSDS_MAX"],
+        },
+    },
+}
+
+cc_defaults {
+    name: "scudo_warning_defaults",
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Wunused",
+        "-Wno-unused-result",
+        "-Wconversion",
+
+        "-Werror=pointer-to-int-cast",
+        "-Werror=int-to-pointer-cast",
+        "-Werror=thread-safety",
+        "-Werror=type-limits",
+        "-Werror",
+    ],
+}
+
+cc_defaults {
+    name: "libscudo_defaults",
+    defaults: [
+        "scudo_config_defaults",
+        "scudo_warning_defaults",
+    ],
+    native_coverage: false,
+    ramdisk_available: true,
+    vendor_ramdisk_available: true,
+    recovery_available: true,
+    host_supported: true,
+    native_bridge_supported: true,
+
+    rtti: false,
+    stl: "none",
+
+    cflags: [
+        "-O3",
+        "-fno-rtti",
+        // This option speeds up alloc/free code paths by about 5% to 7%.
+        "-fno-stack-protector",
+    ],
+    cppflags: [
+        "-nostdinc++",
+        "-fno-exceptions",
+    ],
+
+    include_dirs: [
+        "external/scudo/standalone/include",
+    ],
+
+    srcs: [
+        "standalone/checksum.cpp",
+        "standalone/common.cpp",
+        "standalone/condition_variable_linux.cpp",
+        "standalone/flags.cpp",
+        "standalone/flags_parser.cpp",
+        "standalone/linux.cpp",
+        "standalone/mem_map.cpp",
+        "standalone/mem_map_linux.cpp",
+        "standalone/release.cpp",
+        "standalone/report.cpp",
+        "standalone/report_linux.cpp",
+        "standalone/string_utils.cpp",
+        "standalone/timing.cpp",
+    ],
+    arch: {
+        arm: {
+            cflags: ["-mcrc"],
+            srcs: ["standalone/crc32_hw.cpp"],
+        },
+        arm64: {
+            cflags: ["-mcrc"],
+            srcs: ["standalone/crc32_hw.cpp"],
+        },
+        riscv64: {
+            // This is a temporary fix, and should be reverted after
+            // yieldProcessor supports riscv.
+            cflags: ["-Wno-unused-parameter"],
+        },
+        x86_64: {
+            cflags: ["-msse4.2"],
+            srcs: ["standalone/crc32_hw.cpp"],
+        },
+        x86: {
+            cflags: ["-msse4.2"],
+            srcs: ["standalone/crc32_hw.cpp"],
+        },
+    },
+
+    target: {
+        android: {
+            enabled: false,
+        },
+        bionic: {
+            system_shared_libs: [],
+            header_libs: [
+                "libc_headers",
+                "bionic_libc_platform_headers",
+            ],
+            srcs: ["standalone/wrappers_c_bionic.cpp"],
+            cflags: [
+                "-D_BIONIC=1",
+
+                // Indicate that bionic has reserved a TLS for Scudo.
+                "-DSCUDO_HAS_PLATFORM_TLS_SLOT",
+
+                // Always force alignment to 16 bytes even on 32 bit.
+                // Android assumes that allocations of multiples of 16 bytes
+                // will be aligned to at least 16 bytes.
+                "-DSCUDO_MIN_ALIGNMENT_LOG=4",
+
+                // Allow scudo to use android_unsafe_frame_pointer_chase(),
+                // which is normally a private function.
+                "-DHAVE_ANDROID_UNSAFE_FRAME_POINTER_CHASE",
+            ],
+        },
+        native_bridge: {
+            cflags: ["-DSCUDO_DISABLE_TBI"],
+        },
+        host: {
+            srcs: ["standalone/wrappers_c.cpp"],
+        },
+    },
+}
+
+cc_library {
+    name: "libscudo",
+    defaults: ["libscudo_defaults"],
+    visibility: [
+        "//bionic:__subpackages__",
+        "//build/kati:__subpackages__",
+        "//frameworks/libs/native_bridge_support/android_api/libc:__subpackages__",
+        "//external/ninja:__subpackages__",
+        "//external/stg:__subpackages__",
+        "//system/core/debuggerd:__subpackages__",
+    ],
+    shared: {
+        enabled: false,
+    },
+    target: {
+        host: {
+            shared: {
+                enabled: true,
+            },
+        },
+        bionic: {
+            cflags: [
+                // Only enable tracing for the libc part of the library.
+                "-DSCUDO_ENABLE_TRACING",
+            ],
+            include_dirs: [
+                "bionic/libc",
+            ],
+        },
+    },
+    apex_available: [
+        "com.android.runtime",
+        "//apex_available:platform",
+    ],
+}
+
+cc_binary {
+    name: "size_map_gen",
+    defaults: ["scudo_config_defaults"],
+    host_supported: true,
+    static_libs: ["libscudo"],
+    include_dirs: [
+        "external/scudo/android/tools",
+        "external/scudo/standalone",
+        "external/scudo/standalone/include",
+    ],
+    srcs: ["android/tools/size_map_gen.cpp"],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+// The targets below verify that all configuration is set up properly for
+// the library or tests.
+cc_defaults {
+    name: "scudo_verify_defaults",
+    host_supported: true,
+    srcs: ["config/config_build_check.cpp"],
+
+    include_dirs: [
+        "external/scudo/standalone",
+    ],
+
+    product_variables: {
+        malloc_low_memory: {
+            cflags: ["-DSCUDO_LOW_MEMORY_CHECK"],
+        },
+        malloc_scudo_tsds_max: {
+            cflags: ["-DMALLOC_SCUDO_TSDS_MAX"],
+        },
+    },
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+dirgroup {
+    name: "trusty_dirgroup_external_scudo",
+    dirs: ["."],
+    visibility: ["//trusty/vendor/google/aosp/scripts"],
+}

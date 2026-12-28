@@ -1,0 +1,194 @@
+// Copyright (C) 2010 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// libandroidfw is partially built for the host (used by obbtool, aapt, and others)
+
+package {
+    default_applicable_licenses: ["frameworks_base_libs_androidfw_license"],
+}
+
+// Added automatically by a large-scale-change
+// See: http://go/android-license-faq
+license {
+    name: "frameworks_base_libs_androidfw_license",
+    visibility: [":__subpackages__"],
+    license_kinds: [
+        "SPDX-license-identifier-Apache-2.0",
+    ],
+    license_text: [
+        "NOTICE",
+    ],
+}
+
+cc_aconfig_library {
+    name: "backup_flags_cc_lib",
+    host_supported: true,
+    aconfig_declarations: "backup_flags",
+    min_sdk_version: "apex_inherit",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.webapp",
+    ],
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+cc_defaults {
+    name: "libandroidfw_defaults",
+    cpp_std: "gnu++2b",
+    cflags: [
+        "-Werror",
+        "-Wunreachable-code",
+    ],
+    target: {
+        windows: {
+            // The Windows compiler warns incorrectly for value initialization with {}.
+            cppflags: ["-Wno-missing-field-initializers"],
+        },
+        host: {
+            cflags: ["-DSTATIC_ANDROIDFW_FOR_TOOLS"],
+        },
+    },
+}
+
+cc_library {
+    name: "libandroidfw",
+    defaults: ["libandroidfw_defaults"],
+    host_supported: true,
+    srcs: [
+        "ApkAssets.cpp",
+        "ApkParsing.cpp",
+        "Asset.cpp",
+        "AssetDir.cpp",
+        "AssetManager.cpp",
+        "AssetManager2.cpp",
+        "AssetsProvider.cpp",
+        "AttributeResolution.cpp",
+        "BigBuffer.cpp",
+        "BigBufferStream.cpp",
+        "ChunkIterator.cpp",
+        "ConfigDescription.cpp",
+        "CursorWindow.cpp",
+        "FileStream.cpp",
+        "Idmap.cpp",
+        "LoadedArsc.cpp",
+        "Locale.cpp",
+        "LocaleData.cpp",
+        "LocaleDataLookup.cpp",
+        "misc.cpp",
+        "NinePatch.cpp",
+        "ObbFile.cpp",
+        "PosixUtils.cpp",
+        "Png.cpp",
+        "PngChunkFilter.cpp",
+        "PngCrunch.cpp",
+        "ResourceTimer.cpp",
+        "ResourceTypes.cpp",
+        "ResourceUtils.cpp",
+        "StreamingZipInflater.cpp",
+        "StringPool.cpp",
+        "TypeWrappers.cpp",
+        "Util.cpp",
+        "ZipFileRO.cpp",
+        "ZipUtils.cpp",
+    ],
+    export_include_dirs: ["include"],
+    export_shared_lib_headers: ["libz"],
+    static_libs: [
+        "android.content.res.flags-aconfig-cc-host-ro",
+        "libincfs-utils",
+        "libpng",
+    ],
+    whole_static_libs: [
+        "libandroidfw_pathutils",
+        "libincfs-utils",
+    ],
+    export_static_lib_headers: ["libincfs-utils"],
+    target: {
+        android: {
+            enabled: false,
+        },
+        host: {
+            shared: {
+                enabled: false,
+            },
+            static_libs: [
+                "libbase",
+                "libcutils",
+                "liblog",
+                "libutils",
+                "libziparchive",
+            ],
+            shared_libs: [
+                "libz",
+            ],
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+    sanitize: {
+        blocklist: "libandroidfw_blocklist.txt",
+    },
+    min_sdk_version: "apex_inherit",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.webapp",
+    ],
+}
+
+cc_library_static {
+    name: "libandroidfw_pathutils",
+    defaults: ["libandroidfw_defaults"],
+    host_supported: true,
+    export_include_dirs: ["include_pathutils"],
+    srcs: [
+        "PathUtils.cpp",
+    ],
+    shared_libs: [
+        "libutils",
+    ],
+    target: {
+        android: {
+            enabled: false,
+        },
+        windows: {
+            enabled: true,
+        },
+    },
+    visibility: [
+        ":__subpackages__",
+        "//frameworks/base/tools/aapt",
+    ],
+    min_sdk_version: "apex_inherit",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.webapp",
+    ],
+}
+
+common_test_libs = [
+    "libandroidfw",
+    "libbase",
+    "libcutils",
+    "libutils",
+    "libziparchive",
+]
+

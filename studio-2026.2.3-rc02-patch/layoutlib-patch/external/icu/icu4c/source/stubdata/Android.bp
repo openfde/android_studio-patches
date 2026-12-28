@@ -1,0 +1,62 @@
+// Copyright (C) 2018 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package {
+    default_team: "trendy_team_java_core_libraries",
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "external_icu_icu4c_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Unicode-DFS
+    default_applicable_licenses: ["external_icu_icu4c_license"],
+}
+
+// Derive a string like 'icudt 48l.dat' from a path like
+// 'external/icu/icu4c/source/stubdata/icudt 48l.dat'
+dat_file = "icu*.dat"
+
+// This filegroup is needed for art-host-test suite and need to be
+// include in the art-host-test.zip.
+filegroup {
+    name: "icu_dat",
+    srcs: [dat_file],
+    visibility: [
+        "//art:__subpackages__",
+        "//build/soong:__subpackages__",
+    ],
+}
+
+prebuilt_etc {
+    name: "apex_icu.dat",
+    src: dat_file,
+    filename_from_src: true,
+    sub_dir: "icu",
+    installable: false,
+}
+
+prebuilt_root_host {
+    name: "icu-data_host_i18n_apex",
+    src: dat_file,
+    filename_from_src: true,
+    relative_install_path: "com.android.i18n/etc/icu",
+    visibility: [
+        "//external/icu/icu4c/source/common",
+        "//frameworks/layoutlib",
+    ],
+    dist: {
+        targets: ["layoutlib"],
+        dir: "layoutlib_native/icu",
+    },
+}
+

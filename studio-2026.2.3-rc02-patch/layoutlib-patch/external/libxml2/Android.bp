@@ -1,0 +1,208 @@
+//
+// Copyright (C) 2014 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+//
+// To update:
+//
+
+//  git merge aosp/upstream-master
+//  mma -j
+//  # (Make any necessary Android.bp changes and test the new libxml2.)
+//  git push aosp HEAD:master  # Push directly, avoiding gerrit.
+//  git push aosp HEAD:refs/for/master  # Push to gerrit.
+//
+//  # Now commit any necessary Android.bp changes like normal:
+//  repo start post-sync .
+//  git commit -a
+//
+
+// This comes from the automake-generated Makefile.
+// We deliberately exclude nanoftp.c and nanohttp.c, the trio library, and zlib.
+// *** THIS PACKAGE HAS SPECIAL LICENSING CONDITIONS.  PLEASE
+//     CONSULT THE OWNERS AND opensource-licensing@google.com BEFORE
+//     DEPENDING ON IT IN YOUR PROJECT. ***
+package {
+    default_applicable_licenses: ["external_libxml2_license"],
+}
+
+// Added automatically by a large-scale-change that took the approach of
+// 'apply every license found to every target'. While this makes sure we respect
+// every license restriction, it may not be entirely correct.
+//
+// e.g. GPL in an MIT project might only apply to the contrib/ directory.
+//
+// Please consider splitting the single license below into multiple licenses,
+// taking care not to lose any license_kind information, and overriding the
+// default license using the 'licenses: [...]' property on targets as needed.
+//
+// For unused files, consider creating a 'fileGroup' with "//visibility:private"
+// to attach the license to, and including a comment whether the files may be
+// used in the current project.
+// See: http://go/android-license-faq
+license {
+    name: "external_libxml2_license",
+    visibility: [":__subpackages__"],
+    license_kinds: [
+        "SPDX-license-identifier-CC-BY-SA",
+        "SPDX-license-identifier-GFDL", // by exception only
+        "SPDX-license-identifier-GPL",
+        "SPDX-license-identifier-GPL-2.0",
+        "SPDX-license-identifier-MIT",
+        "SPDX-license-identifier-W3C",
+    ],
+    license_text: [
+        "Copyright",
+    ],
+}
+
+cc_defaults {
+    name: "libxml2-defaults",
+    srcs: [
+        "SAX2.c",
+        "buf.c",
+        "c14n.c",
+        "catalog.c",
+        "chvalid.c",
+        "debugXML.c",
+        "dict.c",
+        "encoding.c",
+        "entities.c",
+        "error.c",
+        "globals.c",
+        "hash.c",
+        "list.c",
+        "parser.c",
+        "parserInternals.c",
+        "pattern.c",
+        "relaxng.c",
+        "schematron.c",
+        "threads.c",
+        "tree.c",
+        "uri.c",
+        "valid.c",
+        "xinclude.c",
+        "xlink.c",
+        "xmlIO.c",
+        "xmlmemory.c",
+        "xmlmodule.c",
+        "xmlreader.c",
+        "xmlregexp.c",
+        "xmlsave.c",
+        "xmlschemas.c",
+        "xmlschemastypes.c",
+        "xmlstring.c",
+        "xmlwriter.c",
+        "xpath.c",
+        "xpointer.c",
+    ],
+    stl: "none",
+    export_include_dirs: ["include"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wno-error=ignored-attributes",
+        "-Wno-missing-field-initializers",
+        "-Wno-self-assign",
+        "-Wno-sign-compare",
+        "-Wno-tautological-pointer-compare",
+        "-Wno-unused-function",
+        "-Wno-unused-parameter",
+    ],
+    static: {
+        cflags: [
+            "-DSTATIC_LIBXML=1",
+            "-fvisibility=hidden",
+        ],
+    },
+}
+
+cc_library {
+    name: "libxml2",
+    defaults: ["libxml2-defaults"],
+    vendor_available: true,
+    product_available: true,
+    host_supported: true,
+    target: {
+        android: {
+            enabled: false,
+        },
+        host: {
+            shared_libs: [
+                "libicui18n",
+                "libicuuc",
+            ],
+            export_shared_lib_headers: [
+                "libicui18n",
+                "libicuuc",
+            ],
+        },
+        vendor: {
+            exclude_shared_libs: ["libandroidicu"],
+        },
+        product: {
+            exclude_shared_libs: ["libandroidicu"],
+        },
+    },
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.nfcservices",
+        "com.android.uwb",
+        "com.android.virt",
+    ],
+    min_sdk_version: "apex_inherit",
+}
+
+cc_library_static {
+    name: "libxml2_ndk",
+    defaults: ["libxml2-defaults"],
+}
+
+cc_binary_host {
+    name: "xmllint",
+    srcs: [
+        "lintmain.c",
+        "shell.c",
+        "xmllint.c",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    shared_libs: ["libxml2"],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+
+cc_binary_host {
+    name: "libxml2_genseed",
+    srcs: [
+        "fuzz/fuzz.c",
+        "fuzz/genSeed.c",
+    ],
+    cflags: [
+        "-Wno-unused-variable",
+    ],
+    shared_libs: ["libxml2"],
+    target: {
+        android: {
+            enabled: false,
+        },
+    },
+}
+

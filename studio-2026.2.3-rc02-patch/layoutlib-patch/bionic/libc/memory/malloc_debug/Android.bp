@@ -1,0 +1,53 @@
+// ==============================================================
+// libc_malloc_debug_backtrace.a
+// ==============================================================
+// Used by libmemunreachable
+package {
+    default_applicable_licenses: ["bionic_libc_license"],
+}
+
+cc_library_static {
+    name: "libc_malloc_debug_backtrace",
+    vendor_available: true,
+
+    srcs: [
+        "backtrace.cpp",
+        "MapData.cpp",
+    ],
+
+    stl: "libc++_static",
+
+    whole_static_libs: [
+        "libasync_safe",
+        "libbase",
+        "libunwindstack_demangle",
+    ],
+
+    include_dirs: ["bionic/libc"],
+
+    export_include_dirs: ["."],
+
+    native_coverage: false,
+
+    // -Wno-error=format-zero-length needed for gcc to compile.
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wno-error=format-zero-length",
+    ],
+
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.runtime",
+    ],
+}
+
+// ==============================================================
+// libc_malloc_debug.so
+// ==============================================================
+// ==============================================================
+// Unit Tests
+// ==============================================================
+// ==============================================================
+// System Tests
+// ==============================================================
